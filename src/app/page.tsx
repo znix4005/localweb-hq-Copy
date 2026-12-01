@@ -6,7 +6,7 @@ import DashboardClient from "./dashboard-client";
 export default function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; tab?: string }>;
 }) {
   return (
     <Suspense fallback={<main className="min-h-screen bg-[#090d12]" />}>
@@ -18,9 +18,11 @@ export default function HomePage({
 async function DashboardGate({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; tab?: string }>;
 }) {
   const params = await searchParams;
+  const allowedTabs = ["Dashboard", "Websites", "Businesses", "Projects", "AI Assistant", "Operations", "Users", "Import CSV"];
+  const initialPage = allowedTabs.includes(params.tab || "") ? params.tab! : "Dashboard";
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
 
@@ -28,7 +30,7 @@ async function DashboardGate({
 
   const { data: membership, error: membershipError } = await supabase
     .from("organization_memberships")
-    .select("organization_id")
+    .select("organization_id, role")
     .eq("user_id", user.id)
     .limit(1)
     .maybeSingle();
@@ -45,6 +47,7 @@ async function DashboardGate({
   }
 
   if (!membership) redirect("/onboarding");
+  if (initialPage === "Users" && membership.role !== "owner") redirect("/");
 
   const { data: organization, error: organizationError } = await supabase
     .from("organizations")
@@ -65,7 +68,7 @@ async function DashboardGate({
 
   const { data: customerRows, error: customersError } = await supabase
     .from("customers")
-    .select("id, name, contact_name, email, phone")
+    .select("id, name, contact_name, email, phone, status, notes")
     .eq("organization_id", membership.organization_id)
     .order("created_at", { ascending: false });
 
@@ -75,6 +78,8 @@ async function DashboardGate({
     business: customer.name,
     email: customer.email || "",
     phone: customer.phone || "",
+    status: customer.status || "active",
+    notes: customer.notes || "",
   }));
 
   const [websitesResult, projectsResult, activityResult] = await Promise.all([
@@ -122,9 +127,9 @@ async function DashboardGate({
   const initialActivity = (activityResult.data ?? []).map((entry) => {
     const created = entry.action === "customer.created";
     const removed = entry.action === "customer.deleted";
-    const businessName = String(
-      (entry.details as Record<string, unknown> | null)?.business_name ?? "Customer record"
-    );
+    const changeRequest = entry.action === "change_request.submitted";
+    const details = entry.details as Record<string, unknown> | null;
+    const businessName = String(details?.business_name ?? details?.website_name ?? (changeRequest ? "Website change request" : "Customer record"));
 
     return {
       date: new Date(entry.created_at).toLocaleString("en-US", {
@@ -134,7 +139,7 @@ async function DashboardGate({
         minute: "2-digit",
       }),
       icon: entry.entity_type === "customer" ? "♙" : "◎",
-      title: created ? "Customer added" : removed ? "Customer removed" : entry.action,
+      title: created ? "Customer added" : removed ? "Customer removed" : changeRequest ? "Customer change requested" : entry.action,
       detail: businessName,
       amount: created ? "NEW" : removed ? "REMOVED" : "LOG",
       positive: created,
@@ -143,7 +148,9 @@ async function DashboardGate({
 
   return (
     <DashboardClient
-      userEmail={user.email ?? "Account"}
+      userEmail={user.user_metadata?.full_name || user.email || "Account"}
+      isOwner={membership.role === "owner"}
+      canManage={membership.role === "owner" || membership.role === "admin"}
       organizationName={organization.name}
       initialCustomers={customers}
       initialActivity={initialActivity}
@@ -152,6 +159,7 @@ async function DashboardGate({
       websiteCount={websites.length}
       projectCount={projects.length}
       initialError={params.error}
+      initialPage={initialPage}
     />
   );
 }

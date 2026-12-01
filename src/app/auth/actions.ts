@@ -1,7 +1,6 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -24,40 +23,10 @@ export async function login(formData: FormData) {
   redirect("/");
 }
 
-export async function signup(formData: FormData) {
-  const fullName = String(formData.get("fullName") || "").trim();
-  const email = String(formData.get("email") || "").trim().toLowerCase();
-  const password = String(formData.get("password") || "");
-
-  if (!fullName || !email || !password) {
-    redirect("/signup?error=Please%20complete%20all%20fields");
-  }
-
-  if (fullName.length > 120 || password.length < 8 || password.length > 128) {
-    redirect("/signup?error=Use%20a%20name%20under%20120%20characters%20and%20a%20password%20of%208%20to%20128%20characters");
-  }
-
-  const headerStore = await headers();
-  const origin = headerStore.get("origin") || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { full_name: fullName },
-      emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
-    },
-  });
-
-  if (error) {
-    redirect(`/signup?error=${encodeURIComponent(error.message)}`);
-  }
-
-  if (data.session) {
-    redirect("/onboarding");
-  }
-
-  redirect("/login?message=Account%20created.%20Check%20your%20email%20to%20confirm%20your%20account%2C%20then%20sign%20in.");
+export async function signup(_formData: FormData) {
+  // Public registration is disabled. Only the workspace owner may provision users.
+  void _formData;
+  redirect("/login?error=Account%20creation%20is%20disabled.%20Contact%20the%20workspace%20owner.");
 }
 
 export async function createOrganization(formData: FormData) {
@@ -102,6 +71,13 @@ export async function createOrganization(formData: FormData) {
   }
 
   redirect("/");
+}
+
+function workspacePath(formData: FormData) {
+  const allowed = ["Dashboard", "Websites", "Businesses", "Projects", "AI Assistant"];
+  const requested = String(formData.get("returnTo") || "Dashboard");
+  const tab = allowed.includes(requested) ? requested : "Dashboard";
+  return `/?tab=${encodeURIComponent(tab)}`;
 }
 
 export async function createCustomer(formData: FormData) {
@@ -154,7 +130,41 @@ export async function createCustomer(formData: FormData) {
   });
 
   revalidatePath("/");
-  redirect("/");
+  redirect(workspacePath(formData));
+}
+
+export async function updateCustomer(formData: FormData) {
+  const id = String(formData.get("customerId") || "");
+  const contactName = String(formData.get("contactName") || "").trim();
+  const businessName = String(formData.get("businessName") || "").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const phone = String(formData.get("phone") || "").trim();
+  const status = String(formData.get("status") || "active");
+  const notes = String(formData.get("notes") || "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !contactName || !businessName ||
+      contactName.length > 160 || businessName.length > 160 || email.length > 254 ||
+      phone.length > 40 || notes.length > 4000 || !["active","inactive","prospect"].includes(status)) {
+    redirect("/?tab=Businesses&error=Please%20enter%20valid%20business%20details");
+  }
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("organization_id,role").eq("user_id", user.id).limit(1).maybeSingle();
+  if (!membership) redirect("/onboarding");
+  if (!["owner","admin"].includes(membership.role)) redirect("/?tab=Businesses&error=You%20do%20not%20have%20permission%20to%20edit%20businesses");
+  const { error } = await supabase.from("customers").update({
+    name: businessName, contact_name: contactName, email, phone: phone || null,
+    status, notes: notes || null,
+  }).eq("id", id).eq("organization_id", membership.organization_id);
+  if (error) redirect("/?tab=Businesses&error=Unable%20to%20update%20business");
+  await supabase.from("activity_logs").insert({
+    organization_id: membership.organization_id, actor_user_id: user.id,
+    action: "customer.updated", entity_type: "customer", entity_id: id,
+    details: { business_name: businessName, status },
+  });
+  revalidatePath("/");
+  redirect(workspacePath(formData));
 }
 
 export async function deleteCustomer(formData: FormData) {
@@ -191,7 +201,7 @@ export async function deleteCustomer(formData: FormData) {
   });
 
   revalidatePath("/");
-  redirect("/");
+  redirect(workspacePath(formData));
 }
 
 export async function createWebsite(formData: FormData) {
@@ -260,7 +270,46 @@ export async function createWebsite(formData: FormData) {
   });
 
   revalidatePath("/");
-  redirect("/");
+  redirect(workspacePath(formData));
+}
+
+export async function updateWebsite(formData: FormData) {
+  const id = String(formData.get("websiteId") || "");
+  const name = String(formData.get("name") || "").trim();
+  const customerId = String(formData.get("customerId") || "").trim() || null;
+  const domain = String(formData.get("domain") || "").trim().toLowerCase();
+  const hostingProvider = String(formData.get("hostingProvider") || "").trim();
+  const repositoryUrl = String(formData.get("repositoryUrl") || "").trim();
+  const deploymentUrl = String(formData.get("deploymentUrl") || "").trim();
+  const status = String(formData.get("status") || "draft");
+  const validUrl = (value: string) => {
+    if (!value) return true;
+    try { const parsed = new URL(value); return parsed.protocol === "https:" || parsed.protocol === "http:"; }
+    catch { return false; }
+  };
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !name || name.length > 160 || domain.length > 253 ||
+      hostingProvider.length > 120 || !validUrl(repositoryUrl) || !validUrl(deploymentUrl) ||
+      !["draft","preview","live","paused","archived"].includes(status)) {
+    redirect("/?tab=Websites&error=Please%20enter%20valid%20website%20details");
+  }
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("organization_id,role").eq("user_id", user.id).limit(1).maybeSingle();
+  if (!membership) redirect("/onboarding");
+  if (!["owner","admin"].includes(membership.role)) redirect("/?tab=Websites&error=You%20do%20not%20have%20permission%20to%20edit%20websites");
+  const { error } = await supabase.from("websites").update({
+    name, customer_id: customerId, domain: domain || null, hosting_provider: hostingProvider || null,
+    repository_url: repositoryUrl || null, deployment_url: deploymentUrl || null, status,
+  }).eq("id", id).eq("organization_id", membership.organization_id);
+  if (error) redirect("/?tab=Websites&error=Unable%20to%20update%20website");
+  await supabase.from("activity_logs").insert({
+    organization_id: membership.organization_id, actor_user_id: user.id,
+    action: "website.updated", entity_type: "website", entity_id: id, details: { website_name: name, status },
+  });
+  revalidatePath("/");
+  redirect(workspacePath(formData));
 }
 
 export async function updateWebsiteStatus(formData: FormData) {
@@ -298,7 +347,7 @@ export async function updateWebsiteStatus(formData: FormData) {
   });
 
   revalidatePath("/");
-  redirect("/");
+  redirect(workspacePath(formData));
 }
 
 export async function deleteWebsite(formData: FormData) {
@@ -333,7 +382,7 @@ export async function deleteWebsite(formData: FormData) {
   });
 
   revalidatePath("/");
-  redirect("/");
+  redirect(workspacePath(formData));
 }
 
 export async function createProject(formData: FormData) {
@@ -404,7 +453,44 @@ export async function createProject(formData: FormData) {
   });
 
   revalidatePath("/");
-  redirect("/");
+  redirect(workspacePath(formData));
+}
+
+export async function updateProjectDetails(formData: FormData) {
+  const id = String(formData.get("projectId") || "");
+  const name = String(formData.get("name") || "").trim();
+  const description = String(formData.get("description") || "").trim();
+  const customerId = String(formData.get("customerId") || "").trim() || null;
+  const websiteId = String(formData.get("websiteId") || "").trim() || null;
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !name || name.length > 160 || description.length > 2000) {
+    redirect("/?tab=Projects&error=Please%20enter%20valid%20project%20details");
+  }
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("organization_id,role").eq("user_id", user.id).limit(1).maybeSingle();
+  if (!membership) redirect("/onboarding");
+  if (!["owner","admin"].includes(membership.role)) redirect("/?tab=Projects&error=You%20do%20not%20have%20permission%20to%20edit%20projects");
+  if (customerId) {
+    const { data: customer } = await supabase.from("customers").select("id").eq("id", customerId).eq("organization_id", membership.organization_id).maybeSingle();
+    if (!customer) redirect("/?tab=Projects&error=Choose%20a%20valid%20customer");
+  }
+  if (websiteId) {
+    const { data: website } = await supabase.from("websites").select("id,customer_id").eq("id", websiteId).eq("organization_id", membership.organization_id).maybeSingle();
+    if (!website || (customerId && website.customer_id && website.customer_id !== customerId)) redirect("/?tab=Projects&error=The%20selected%20website%20does%20not%20match%20that%20customer");
+  }
+  const { error } = await supabase.from("projects").update({
+    name, description: description || null, customer_id: customerId, website_id: websiteId,
+  }).eq("id", id).eq("organization_id", membership.organization_id);
+  if (error) redirect("/?tab=Projects&error=Unable%20to%20update%20project");
+  await supabase.from("activity_logs").insert({
+    organization_id: membership.organization_id, actor_user_id: user.id,
+    action: "project.details_updated", entity_type: "project", entity_id: id,
+    details: { project_name: name },
+  });
+  revalidatePath("/");
+  redirect(workspacePath(formData));
 }
 
 export async function updateProject(formData: FormData) {
@@ -445,7 +531,7 @@ export async function updateProject(formData: FormData) {
   });
 
   revalidatePath("/");
-  redirect("/");
+  redirect(workspacePath(formData));
 }
 
 export async function deleteProject(formData: FormData) {
@@ -480,7 +566,7 @@ export async function deleteProject(formData: FormData) {
   });
 
   revalidatePath("/");
-  redirect("/");
+  redirect(workspacePath(formData));
 }
 
 export async function logout() {

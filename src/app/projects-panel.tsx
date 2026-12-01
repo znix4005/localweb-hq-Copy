@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { createProject, deleteProject, updateProject } from "@/app/auth/actions";
+import { createProject, deleteProject, updateProject, updateProjectDetails } from "@/app/auth/actions";
 
 type Project = {
   id: string;
@@ -30,10 +30,11 @@ const priorities: Record<string, string> = {
   urgent: "text-red-300",
 };
 
-export default function ProjectsPanel({ projects, customers, websites }: {
+export default function ProjectsPanel({ projects, customers, websites, canManage }: {
   projects: Project[];
   customers: Option[];
   websites: Option[];
+  canManage: boolean;
 }) {
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
@@ -49,7 +50,7 @@ export default function ProjectsPanel({ projects, customers, websites }: {
           <h2 className="mt-2 text-2xl font-semibold">Projects</h2>
           <p className="mt-1 text-xs text-slate-500">Organize work for customers and their websites.</p>
         </div>
-        <button onClick={() => setShowForm(true)} className="rounded-lg bg-[#25b99b] px-4 py-3 text-xs font-semibold text-[#07130f] hover:bg-[#39d0af]">+ New Project</button>
+        {canManage && <button onClick={() => setShowForm(true)} className="rounded-lg bg-[#25b99b] px-4 py-3 text-xs font-semibold text-[#07130f] hover:bg-[#39d0af]">+ New Project</button>}
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -79,7 +80,7 @@ export default function ProjectsPanel({ projects, customers, websites }: {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-[9px] uppercase tracking-wider text-slate-500">
-                <tr><th className="p-4">Project</th><th className="p-4">Customer / Website</th><th className="p-4">Priority</th><th className="p-4">Status</th><th className="p-4">Actions</th></tr>
+                <tr><th className="p-4">Project</th><th className="p-4">Customer / Website</th><th className="p-4">Priority</th><th className="p-4">Status</th>{canManage && <th className="p-4">Actions</th>}</tr>
               </thead>
               <tbody>
                 {filtered.map((project) => (
@@ -94,8 +95,9 @@ export default function ProjectsPanel({ projects, customers, websites }: {
                     </td>
                     <td className={`p-4 font-semibold capitalize ${priorities[project.priority] || priorities.normal}`}>{project.priority}</td>
                     <td className="p-4"><span className={`rounded-full px-2.5 py-1 text-[9px] font-semibold ${statusStyles[project.status] || statusStyles.planned}`}>{project.status.replace("_", " ")}</span></td>
-                    <td className="min-w-[185px] space-y-3 p-4">
+                    {canManage && <td className="min-w-[185px] space-y-3 p-4">
                       <form action={updateProject} className="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="returnTo" value="Projects" />
                         <input type="hidden" name="projectId" value={project.id} />
                         <select name="status" defaultValue={project.status} className="min-w-0 rounded-md border border-white/10 bg-[#10151c] px-2 py-2 text-[10px] text-slate-300">
                           {["planned", "in_progress", "review", "completed", "cancelled"].map((status) => <option key={status} value={status}>{status.replace("_", " ")}</option>)}
@@ -105,11 +107,24 @@ export default function ProjectsPanel({ projects, customers, websites }: {
                         </select>
                         <button className="text-[10px] text-[#25b99b]">Save</button>
                       </form>
+                      <details>
+                        <summary className="cursor-pointer text-[10px] text-[#25b99b]">Edit project details</summary>
+                        <form action={updateProjectDetails} className="mt-3 min-w-[230px] space-y-2">
+                          <input type="hidden" name="returnTo" value="Projects" />
+                          <input type="hidden" name="projectId" value={project.id} />
+                          <input name="name" required maxLength={160} defaultValue={project.name} className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]" />
+                          <textarea name="description" maxLength={2000} rows={3} defaultValue={project.description} placeholder="Project notes and scope" className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]" />
+                          <select name="customerId" defaultValue={project.customer_id || ""} className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]"><option value="">No customer</option>{customers.map(customer=><option key={customer.id} value={customer.id}>{customer.name}</option>)}</select>
+                          <select name="websiteId" defaultValue={project.website_id || ""} className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]"><option value="">No website</option>{websites.map(website=><option key={website.id} value={website.id}>{website.name}</option>)}</select>
+                          <button className="rounded bg-[#25b99b] px-3 py-2 text-[10px] font-semibold text-[#07130f]">Save details</button>
+                        </form>
+                      </details>
                       <form action={deleteProject}>
+                        <input type="hidden" name="returnTo" value="Projects" />
                         <input type="hidden" name="projectId" value={project.id} />
                         <button className="text-[10px] text-red-400 hover:text-red-300">Delete project</button>
                       </form>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>
@@ -118,7 +133,7 @@ export default function ProjectsPanel({ projects, customers, websites }: {
         )}
       </section>
 
-      {showForm && (
+      {showForm && canManage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-white/10 bg-[#191f28] p-6 shadow-2xl">
             <div className="mb-6 flex items-center justify-between">
@@ -126,6 +141,7 @@ export default function ProjectsPanel({ projects, customers, websites }: {
               <button onClick={() => setShowForm(false)} className="text-xl text-slate-400">×</button>
             </div>
             <form action={createProject} className="space-y-4">
+              <input type="hidden" name="returnTo" value="Projects" />
               <label className="block"><span className="mb-2 block text-[10px] text-slate-400">Project Name *</span><input required name="name" maxLength={160} placeholder="Website redesign" className="w-full rounded-lg border border-white/[0.08] bg-[#10151c] px-4 py-3 text-xs outline-none focus:border-[#25b99b]" /></label>
               <label className="block"><span className="mb-2 block text-[10px] text-slate-400">Description</span><textarea name="description" maxLength={2000} rows={3} placeholder="What needs to be done?" className="w-full rounded-lg border border-white/[0.08] bg-[#10151c] px-4 py-3 text-xs outline-none focus:border-[#25b99b]" /></label>
               <label className="block"><span className="mb-2 block text-[10px] text-slate-400">Customer</span><select name="customerId" defaultValue="" className="w-full rounded-lg border border-white/[0.08] bg-[#10151c] px-4 py-3 text-xs outline-none focus:border-[#25b99b]"><option value="">No customer linked</option>{customers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
