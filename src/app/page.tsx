@@ -85,8 +85,9 @@ async function DashboardGate({
       .order("created_at", { ascending: false }),
     supabase
       .from("projects")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", membership.organization_id),
+      .select("id, name, description, status, priority, customer_id, website_id")
+      .eq("organization_id", membership.organization_id)
+      .order("created_at", { ascending: false }),
     supabase
       .from("activity_logs")
       .select("action, entity_type, details, created_at")
@@ -104,6 +105,18 @@ async function DashboardGate({
     repository_url: site.repository_url || "",
     deployment_url: site.deployment_url || "",
     customer_id: site.customer_id,
+  }));
+
+  const projects = (projectsResult.data ?? []).map((project) => ({
+    id: project.id,
+    name: project.name,
+    description: project.description || "",
+    status: project.status,
+    priority: project.priority,
+    customer_id: project.customer_id,
+    website_id: project.website_id,
+    customer_name: customers.find((customer) => customer.id === project.customer_id)?.business || "",
+    website_name: websites.find((website) => website.id === project.website_id)?.name || "",
   }));
 
   const initialActivity = (activityResult.data ?? []).map((entry) => {
@@ -135,8 +148,9 @@ async function DashboardGate({
       initialCustomers={customers}
       initialActivity={initialActivity}
       websites={websites}
+      projects={projects}
       websiteCount={websites.length}
-      projectCount={projectsResult.count ?? 0}
+      projectCount={projects.length}
       initialError={params.error}
     />
   );

@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { createCustomer, deleteCustomer, logout } from "@/app/auth/actions";
 import WebsitesPanel from "@/app/websites-panel";
+import ProjectsPanel from "@/app/projects-panel";
 
 type Customer = {
   id: string;
@@ -22,6 +23,18 @@ type Website = {
   repository_url: string;
   deployment_url: string;
   customer_id: string | null;
+};
+
+type Project = {
+  id: string;
+  name: string;
+  description: string;
+  status: string;
+  priority: string;
+  customer_id: string | null;
+  website_id: string | null;
+  customer_name: string;
+  website_name: string;
 };
 
 const navigation = [
@@ -59,6 +72,7 @@ export default function DashboardClient({
   initialCustomers,
   initialActivity,
   websites,
+  projects,
   websiteCount,
   projectCount,
   initialError,
@@ -68,6 +82,7 @@ export default function DashboardClient({
   initialCustomers: Customer[];
   initialActivity: ActivityItem[];
   websites: Website[];
+  projects: Project[];
   websiteCount: number;
   projectCount: number;
   initialError?: string;
@@ -365,6 +380,12 @@ export default function DashboardClient({
             <WebsitesPanel
               websites={websites}
               customers={customers.map((customer) => ({ id: customer.id, name: customer.business }))}
+            />
+          ) : activePage === "Projects" ? (
+            <ProjectsPanel
+              projects={projects}
+              customers={customers.map((customer) => ({ id: customer.id, name: customer.business }))}
+              websites={websites.map((website) => ({ id: website.id, name: website.name }))}
             />
           ) : activePage === "Customers" ? (
             <div className="p-5 sm:p-8">

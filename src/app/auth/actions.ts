@@ -336,6 +336,153 @@ export async function deleteWebsite(formData: FormData) {
   redirect("/");
 }
 
+export async function createProject(formData: FormData) {
+  const name = String(formData.get("name") || "").trim();
+  const description = String(formData.get("description") || "").trim();
+  const customerId = String(formData.get("customerId") || "").trim() || null;
+  const websiteId = String(formData.get("websiteId") || "").trim() || null;
+  const status = String(formData.get("status") || "planned");
+  const priority = String(formData.get("priority") || "normal");
+  const allowedStatuses = ["planned", "in_progress", "review", "completed"];
+  const allowedPriorities = ["low", "normal", "high", "urgent"];
+
+  if (!name || name.length > 160 || description.length > 2000 ||
+      !allowedStatuses.includes(status) || !allowedPriorities.includes(priority)) {
+    redirect("/?error=Please%20enter%20valid%20project%20details");
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+
+  const { data: membership } = await supabase
+    .from("organization_memberships")
+    .select("organization_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+  if (!membership) redirect("/onboarding");
+
+  if (websiteId) {
+    const { data: website } = await supabase
+      .from("websites")
+      .select("id, customer_id")
+      .eq("id", websiteId)
+      .eq("organization_id", membership.organization_id)
+      .maybeSingle();
+    if (!website || (customerId && website.customer_id && website.customer_id !== customerId)) {
+      redirect("/?error=The%20selected%20website%20does%20not%20match%20that%20customer");
+    }
+  }
+
+  const { data: project, error } = await supabase
+    .from("projects")
+    .insert({
+      organization_id: membership.organization_id,
+      customer_id: customerId,
+      website_id: websiteId,
+      name,
+      description: description || null,
+      status,
+      priority,
+      created_by: user.id,
+    })
+    .select("id")
+    .single();
+
+  if (error || !project) {
+    redirect("/?error=Unable%20to%20save%20project.%20Check%20the%20customer%20and%20website.");
+  }
+
+  await supabase.from("activity_logs").insert({
+    organization_id: membership.organization_id,
+    actor_user_id: user.id,
+    action: "project.created",
+    entity_type: "project",
+    entity_id: project.id,
+    details: { project_name: name, status, priority },
+  });
+
+  revalidatePath("/");
+  redirect("/");
+}
+
+export async function updateProject(formData: FormData) {
+  const id = String(formData.get("projectId") || "");
+  const status = String(formData.get("status") || "");
+  const priority = String(formData.get("priority") || "");
+  const allowedStatuses = ["planned", "in_progress", "review", "completed", "cancelled"];
+  const allowedPriorities = ["low", "normal", "high", "urgent"];
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !allowedStatuses.includes(status) ||
+      !allowedPriorities.includes(priority)) redirect("/");
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+
+  const { data: membership } = await supabase
+    .from("organization_memberships")
+    .select("organization_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+  if (!membership) redirect("/onboarding");
+
+  const { error } = await supabase
+    .from("projects")
+    .update({ status, priority })
+    .eq("id", id)
+    .eq("organization_id", membership.organization_id);
+  if (error) redirect("/?error=Unable%20to%20update%20project");
+
+  await supabase.from("activity_logs").insert({
+    organization_id: membership.organization_id,
+    actor_user_id: user.id,
+    action: "project.updated",
+    entity_type: "project",
+    entity_id: id,
+    details: { status, priority },
+  });
+
+  revalidatePath("/");
+  redirect("/");
+}
+
+export async function deleteProject(formData: FormData) {
+  const id = String(formData.get("projectId") || "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/");
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+
+  const { data: membership } = await supabase
+    .from("organization_memberships")
+    .select("organization_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+  if (!membership) redirect("/onboarding");
+
+  const { error } = await supabase
+    .from("projects")
+    .delete()
+    .eq("id", id)
+    .eq("organization_id", membership.organization_id);
+  if (error) redirect("/?error=Unable%20to%20delete%20project");
+
+  await supabase.from("activity_logs").insert({
+    organization_id: membership.organization_id,
+    actor_user_id: user.id,
+    action: "project.deleted",
+    entity_type: "project",
+    entity_id: id,
+  });
+
+  revalidatePath("/");
+  redirect("/");
+}
+
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
