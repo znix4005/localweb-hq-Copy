@@ -94,8 +94,19 @@ export async function pinLogin(formData: FormData) {
 
   const admin = createAdminClient();
   const { email, password } = identity(displayName);
-  const { data: account } = await admin.from("managed_pin_users")
-    .select("id,pin_hash,active").eq("auth_email", email).maybeSingle();
+  let { data: account } = await admin.from("managed_pin_users")
+    .select("id,auth_user_id,auth_email,display_name,pin_hash,active")
+    .eq("auth_email", email).maybeSingle();
+
+  // Recover accounts created before PIN_AUTH_SECRET was configured or after it changed.
+  // The display name is only used to locate the record; the existing PIN hash must
+  // still verify before the linked Supabase Auth identity is migrated.
+  if (!account) {
+    const { data: legacyAccount } = await admin.from("managed_pin_users")
+      .select("id,auth_user_id,auth_email,display_name,pin_hash,active")
+      .eq("display_name", displayName).maybeSingle();
+    account = legacyAccount;
+  }
 
   if (!account || !account.active) redirect("/login?error=Name%20or%20PIN%20is%20incorrect");
 
@@ -115,6 +126,32 @@ export async function pinLogin(formData: FormData) {
       updated_at: new Date().toISOString(),
     }, { onConflict: "account_id" });
     redirect("/login?error=Name%20or%20PIN%20is%20incorrect");
+  }
+
+  // If this account was found by display name, migrate its Supabase Auth
+  // identity to the current stable PIN_AUTH_SECRET-derived credentials.
+  if (account.auth_email !== email) {
+    const { error: authUpdateError } = await admin.auth.admin.updateUserById(
+      account.auth_user_id,
+      { email, password, email_confirm: true },
+    );
+    if (authUpdateError) {
+      console.error("PIN_IDENTITY_RECOVERY_FAILED", {
+        code: authUpdateError.code,
+        message: authUpdateError.message,
+      });
+      redirect("/login?error=Unable%20to%20repair%20PIN%20login.%20Contact%20the%20owner.");
+    }
+
+    const { error: accountUpdateError } = await admin.from("managed_pin_users")
+      .update({ auth_email: email }).eq("id", account.id);
+    if (accountUpdateError) {
+      console.error("PIN_ACCOUNT_IDENTITY_UPDATE_FAILED", {
+        code: accountUpdateError.code,
+        message: accountUpdateError.message,
+      });
+      redirect("/login?error=PIN%20login%20repair%20needs%20owner%20attention.");
+    }
   }
 
   await admin.from("pin_login_attempts").delete().eq("account_id", account.id);
