@@ -1,28 +1,23 @@
-import { Suspense } from "react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import CustomerPortalDashboard from "@/app/portal/customer-portal-dashboard";
 
-export default function CustomerPortalPreviewPage({ params }: { params: Promise<{ customerId: string }> }) {
-  return <Suspense fallback={<main className="min-h-screen bg-[#090d12]" />}>
-    <PreviewContent params={params} />
-  </Suspense>;
-}
+export const instant = false;
 
-async function PreviewContent({ params }: { params: Promise<{ customerId: string }> }) {
+export default async function CustomerPortalPreviewPage({ params }: { params: Promise<{ customerId: string }> }) {
   const { customerId } = await params;
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect("/login");
 
   const { data: membership } = await supabase.from("organization_memberships")
-    .select("organization_id,role").eq("user_id", user.id).limit(1).maybeSingle();
-  if (!membership || membership.role !== "owner") redirect("/");
+    .select("organization_id,role").eq("user_id", user.id).eq("role", "owner").limit(1).maybeSingle();
+  if (!membership) redirect("/");
 
   const admin = createAdminClient();
-  const [{ data: business }, { data: services }, { data: payments }, { data: subscriptions }] = await Promise.all([
+  const [{ data: business, error: businessError }, { data: services }, { data: payments }, { data: subscriptions }] = await Promise.all([
     admin.from("customers").select("id,name,contact_name,email")
       .eq("id", customerId).eq("organization_id", membership.organization_id).neq("status", "prospect").maybeSingle(),
     admin.from("website_service_records").select("id,domain,hosting_provider,domain_registrar,stage,price,maintenance_enabled,maintenance_due_date,domain_renewal_date,updated_at")
@@ -33,7 +28,12 @@ async function PreviewContent({ params }: { params: Promise<{ customerId: string
       .eq("organization_id", membership.organization_id).eq("customer_id", customerId).order("created_at", { ascending: false }),
   ]);
 
-  if (!business) notFound();
+  if (!business) return <main className="min-h-screen bg-[#090d12] p-8 text-white">
+    <h1 className="text-xl font-semibold">We couldn't load this customer preview.</h1>
+    <p className="mt-2 text-sm text-slate-400">{businessError?.message || "The business may have been removed or may not belong to your organization."}</p>
+    <Link href="/?tab=Businesses" className="mt-5 inline-block text-sm text-[#25b99b] underline">Back to businesses</Link>
+  </main>;
+
   const serviceData = (services || []).map(service => {
     const related = (payments || []).filter(p => p.website_service_id === service.id && ["paid", "partially_refunded", "refunded"].includes(p.status));
     const paid = related.reduce((sum, p) => sum + Number(p.amount_total || 0) - Number(p.amount_refunded || 0), 0);
