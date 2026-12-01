@@ -49,7 +49,7 @@ async function OnboardingContent({
           <p className="text-xs font-semibold uppercase tracking-widest text-teal-400">First-time setup</p>
           <h2 className="text-2xl font-semibold text-white mt-2">Create your workspace</h2>
           <p className="text-gray-400 text-sm mt-2 mb-6">
-            This is your agency workspace. You can manage your customers and websites from here.
+            This is your workspace. You can manage your businesses and prospects from here.
           </p>
 
           {params.error && (

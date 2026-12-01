@@ -21,7 +21,7 @@ async function DashboardGate({
   searchParams: Promise<{ error?: string; tab?: string }>;
 }) {
   const params = await searchParams;
-  const allowedTabs = ["Dashboard", "Websites", "Businesses", "Prospects", "Projects", "Operations", "Users", "Import CSV"];
+  const allowedTabs = ["Dashboard", "Businesses", "Prospects", "Users", "Import CSV"];
   const initialPage = allowedTabs.includes(params.tab || "") ? params.tab! : "Dashboard";
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -84,54 +84,14 @@ async function DashboardGate({
     notes: customer.notes || "",
   }));
 
-  const [websitesResult, projectsResult, activityResult] = await Promise.all([
-    supabase
-      .from("websites")
-      .select("id, name, domain, status, hosting_provider, repository_url, deployment_url, customer_id, monitor_enabled, last_check_at, last_status_code, last_response_ms, last_error")
-      .eq("organization_id", membership.organization_id)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("projects")
-      .select("id, name, description, status, priority, customer_id, website_id")
-      .eq("organization_id", membership.organization_id)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("activity_logs")
-      .select("action, entity_type, details, created_at")
-      .eq("organization_id", membership.organization_id)
-      .order("created_at", { ascending: false })
-      .limit(8),
-  ]);
+  const { data: activityRows } = await supabase
+    .from("activity_logs")
+    .select("action, entity_type, details, created_at")
+    .eq("organization_id", membership.organization_id)
+    .order("created_at", { ascending: false })
+    .limit(8);
 
-  const websites = (websitesResult.data ?? []).map((site) => ({
-    id: site.id,
-    name: site.name,
-    domain: site.domain || "",
-    status: site.status,
-    hosting_provider: site.hosting_provider || "",
-    repository_url: site.repository_url || "",
-    deployment_url: site.deployment_url || "",
-    customer_id: site.customer_id,
-    monitor_enabled: site.monitor_enabled ?? false,
-    last_check_at: site.last_check_at,
-    last_status_code: site.last_status_code,
-    last_response_ms: site.last_response_ms,
-    last_error: site.last_error || "",
-  }));
-
-  const projects = (projectsResult.data ?? []).map((project) => ({
-    id: project.id,
-    name: project.name,
-    description: project.description || "",
-    status: project.status,
-    priority: project.priority,
-    customer_id: project.customer_id,
-    website_id: project.website_id,
-    customer_name: customers.find((customer) => customer.id === project.customer_id)?.business || "",
-    website_name: websites.find((website) => website.id === project.website_id)?.name || "",
-  }));
-
-  const initialActivity = (activityResult.data ?? []).map((entry) => {
+  const initialActivity = (activityRows ?? []).map((entry) => {
     const created = entry.action === "customer.created";
     const removed = entry.action === "customer.deleted";
     const changeRequest = entry.action === "change_request.submitted";
@@ -162,10 +122,6 @@ async function DashboardGate({
       initialCustomers={customers}
       initialProspects={prospects}
       initialActivity={initialActivity}
-      websites={websites}
-      projects={projects}
-      websiteCount={websites.length}
-      projectCount={projects.length}
       initialError={params.error}
       initialPage={initialPage}
     />

@@ -4,9 +4,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createCustomer as createBusiness, deleteCustomer as deleteBusiness, updateCustomer, logout } from "@/app/auth/actions";
 import UsersPanel from "@/app/users-panel";
-import WebsitesPanel from "@/app/websites-panel";
-import ProjectsPanel from "@/app/projects-panel";
-import OperationsPanel from "@/app/operations-panel";
 import ImportCsvPanel from "@/app/import-csv-panel";
 import ProspectsPanel from "@/app/prospects-panel";
 
@@ -22,41 +19,10 @@ type Customer = {
 
 type Prospect = { id:string; business:string; contact_name:string; email:string; phone:string; website:string; address:string; industry:string; lead_source:string; prospect_stage:string; follow_up_date:string; notes:string };
 
-type Website = {
-  id: string;
-  name: string;
-  domain: string;
-  status: string;
-  hosting_provider: string;
-  repository_url: string;
-  deployment_url: string;
-  customer_id: string | null;
-  monitor_enabled: boolean;
-  last_check_at: string | null;
-  last_status_code: number | null;
-  last_response_ms: number | null;
-  last_error: string;
-};
-
-type Project = {
-  id: string;
-  name: string;
-  description: string;
-  status: string;
-  priority: string;
-  customer_id: string | null;
-  website_id: string | null;
-  customer_name: string;
-  website_name: string;
-};
-
 const navigation = [
   { name: "Dashboard", icon: "⌂" },
-  { name: "Websites", icon: "▣" },
-  { name: "Operations", icon: "⚙" },
   { name: "Businesses", icon: "♙" },
   { name: "Prospects", icon: "◎" },
-  { name: "Projects", icon: "⇄" },
   { name: "Users", icon: "♙" },
 ];
 
@@ -77,10 +43,6 @@ export default function DashboardClient({
   initialCustomers,
   initialProspects,
   initialActivity,
-  websites,
-  projects,
-  websiteCount,
-  projectCount,
   initialError,
   initialPage,
 }: {
@@ -91,10 +53,6 @@ export default function DashboardClient({
   initialCustomers: Customer[];
   initialProspects: Prospect[];
   initialActivity: ActivityItem[];
-  websites: Website[];
-  projects: Project[];
-  websiteCount: number;
-  projectCount: number;
   initialError?: string;
   initialPage: string;
 }) {
@@ -121,10 +79,6 @@ export default function DashboardClient({
       });
     return () => { active = false; };
   }, []);
-  const downWebsites = websites.filter((site) => Boolean(site.last_error) || (site.last_status_code !== null && site.last_status_code >= 500));
-  const healthyWebsites = websites.filter((site) => !site.last_error && site.last_status_code !== null && site.last_status_code < 500);
-  const unknownWebsites = websites.length - downWebsites.length - healthyWebsites.length;
-
   const filteredCustomers = useMemo(
     () =>
       customers.filter((customer) =>
@@ -229,105 +183,41 @@ export default function DashboardClient({
             </div>
           )}
 
-          {activePage === "Operations" ? (
-            <OperationsPanel />
-          ) : activePage === "Dashboard" ? (
+          {activePage === "Dashboard" ? (
             <div className="grid min-h-[calc(100%-76px)] grid-cols-1 xl:grid-cols-[minmax(0,1.65fr)_minmax(270px,0.9fr)]">
 
-              {/* DASHBOARD STATUS + CHARTS COLUMN */}
+              {/* DASHBOARD OVERVIEW */}
               <div className="min-w-0 space-y-4 border-b border-white/[0.06] p-4 sm:p-6 xl:border-b-0 xl:border-r">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
-                    <p className="text-[10px] text-slate-500">Websites monitored</p>
-                    <p className="mt-2 text-2xl font-semibold">{websites.length}</p>
-                  </div>
-                  <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
-                    <p className="text-[10px] text-slate-500">Online</p>
-                    <p className="mt-2 text-2xl font-semibold text-[#25b99b]">{healthyWebsites.length}</p>
-                  </div>
-                  <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
-                    <p className="text-[10px] text-slate-500">Down</p>
-                    <p className="mt-2 text-2xl font-semibold text-red-400">{downWebsites.length}</p>
-                  </div>
-                  <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
-                    <p className="text-[10px] text-slate-500">Scheduled checks</p>
-                    <p className="mt-2 text-2xl font-semibold">{websites.filter((site) => site.monitor_enabled).length}</p>
-                  </div>
-                </div>
-
-                <section className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4 sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-semibold">Website health</h3>
-                      <p className="mt-1 text-[10px] text-slate-500">Based on each website&apos;s latest live HTTP check</p>
-                    </div>
-                    <button onClick={() => setActivePage("Websites")} className="text-[10px] text-[#25b99b] hover:underline">Manage websites →</button>
-                  </div>
-                  {websites.length === 0 ? (
-                    <p className="mt-5 rounded-lg bg-[#111720] p-4 text-xs text-slate-500">No websites added yet. Add a website to start tracking its status here.</p>
-                  ) : (
-                    <div className="mt-4 space-y-2">
-                      {websites.slice(0, 6).map((site) => {
-                        const isDown = Boolean(site.last_error) || (site.last_status_code !== null && site.last_status_code >= 500);
-                        const isHealthy = !site.last_error && site.last_status_code !== null && site.last_status_code < 500;
-                        return (
-                          <div key={site.id} className="flex items-center justify-between gap-3 rounded-lg bg-[#111720] px-3 py-3">
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-medium text-slate-200">{site.name}</p>
-                              <p className="truncate text-[10px] text-slate-500">{site.domain || "No domain added"}</p>
-                            </div>
-                            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[9px] font-semibold ${isDown ? "bg-red-500/10 text-red-400" : isHealthy ? "bg-[#25b99b]/10 text-[#25b99b]" : "bg-amber-500/10 text-amber-300"}`}>
-                              {isDown ? "Down" : isHealthy ? "Online" : "Not checked"}
-                            </span>
-                          </div>
-                        );
-                      })}
-                      {unknownWebsites > 0 && <p className="text-[9px] text-amber-300/80">{unknownWebsites} website(s) have not been checked yet.</p>}
-                      <p className="text-[9px] text-slate-600">Live status comes from the latest HTTP check. Enable scheduled monitoring in each website&apos;s settings for automatic checks.</p>
-                    </div>
-                  )}
-                </section>
-
-                <section className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4 sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-sm font-semibold">Operations center</h3>
-                      <p className="mt-1 text-[10px] text-slate-500">Tasks, customer change requests, approvals, invoices, and website checks.</p>
-                    </div>
-                    <button onClick={() => setActivePage("Operations")} className="rounded-lg border border-[#25b99b]/30 px-3 py-2 text-[10px] text-[#7ce2c9] hover:bg-[#25b99b]/10">Open Operations →</button>
-                  </div>
-                  <p className="mt-4 text-xs text-slate-400">Manage incoming website changes, assign work, review approvals, and track billing records from one place.</p>
-                </section>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#25b99b]">
-                      Dashboard Overview
-                    </p>
-                    <h2 className="mt-2 text-xl font-semibold tracking-tight">
-                      Welcome to LocalWeb HQ.
-                    </h2>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Here&apos;s what&apos;s happening across your platform.
-                    </p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#25b99b]">Dashboard Overview</p>
+                    <h2 className="mt-2 text-xl font-semibold tracking-tight">Welcome to LocalWeb HQ.</h2>
+                    <p className="mt-1 text-xs text-slate-500">Your business and prospect workspace at a glance.</p>
                   </div>
-                  <span className="rounded-md border border-white/[0.07] bg-[#171e27] px-3 py-2 text-[10px] text-slate-400">
-                    Development mode
-                  </span>
                 </div>
-
-                {/* SUMMARY */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {[
-                    ["Businesses", customers.length],
-                    ["Websites", websiteCount],
-                    ["Projects", projectCount],
-                  ].map(([label, value]) => (
-                    <div key={String(label)} className="rounded-lg border border-white/[0.06] bg-[#191f28] p-4">
-                      <p className="text-[10px] text-slate-500">{label}</p>
-                      <p className="mt-2 text-xl font-semibold">{value}</p>
-                    </div>
-                  ))}
+                  <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
+                    <p className="text-[10px] text-slate-500">Businesses</p>
+                    <p className="mt-2 text-2xl font-semibold">{customers.length}</p>
+                  </div>
+                  <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
+                    <p className="text-[10px] text-slate-500">Prospects</p>
+                    <p className="mt-2 text-2xl font-semibold">{initialProspects.length}</p>
+                  </div>
+                  <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
+                    <p className="text-[10px] text-slate-500">Active Businesses</p>
+                    <p className="mt-2 text-2xl font-semibold">{customers.filter((customer) => customer.status === "active").length}</p>
+                  </div>
                 </div>
+                <section className="rounded-xl border border-white/[0.06] bg-[#191f28] p-5">
+                  <h3 className="text-sm font-semibold">Workspace</h3>
+                  <p className="mt-2 text-xs leading-6 text-slate-400">Manage your business contacts, track potential customers, and import prospect lists from one place.</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button onClick={() => setActivePage("Businesses")} className="rounded-lg border border-[#25b99b]/30 px-3 py-2 text-[10px] text-[#7ce2c9]">View businesses</button>
+                    <button onClick={() => setActivePage("Prospects")} className="rounded-lg border border-[#25b99b]/30 px-3 py-2 text-[10px] text-[#7ce2c9]">View prospects</button>
+                    <button onClick={() => setActivePage("Import CSV")} className="rounded-lg border border-[#25b99b]/30 px-3 py-2 text-[10px] text-[#7ce2c9]">Import CSV</button>
+                  </div>
+                </section>
               </div>
 
               {/* ACTIVITY COLUMN */}
@@ -438,19 +328,6 @@ export default function DashboardClient({
             </div>
           ) : activePage === "Prospects" ? (
             <ProspectsPanel prospects={initialProspects} canManage={canManage} />
-          ) : activePage === "Websites" ? (
-            <WebsitesPanel
-              websites={websites}
-              customers={customers.map((customer) => ({ id: customer.id, name: customer.business }))}
-              canManage={canManage}
-            />
-          ) : activePage === "Projects" ? (
-            <ProjectsPanel
-              projects={projects}
-              customers={customers.map((customer) => ({ id: customer.id, name: customer.business }))}
-              websites={websites.map((website) => ({ id: website.id, name: website.name }))}
-              canManage={canManage}
-            />
           ) : activePage === "Users" && isOwner ? (
             <UsersPanel />
           ) : activePage === "Businesses" ? (
@@ -474,7 +351,6 @@ export default function DashboardClient({
                 {[
                   ["Total Businesses", customers.length],
                   ["Active Businesses", customers.filter((customer) => customer.status === "active").length],
-                  ["Websites", websiteCount],
                 ].map(([label, value]) => (
                   <div key={String(label)} className="rounded-xl border border-white/[0.06] bg-[#191f28] p-5">
                     <p className="text-[10px] text-slate-500">{label}</p>
