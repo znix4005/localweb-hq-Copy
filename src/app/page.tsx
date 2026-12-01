@@ -21,7 +21,7 @@ async function DashboardGate({
   searchParams: Promise<{ error?: string; tab?: string }>;
 }) {
   const params = await searchParams;
-  const allowedTabs = ["Dashboard", "Businesses", "Prospects", "Website Services", "Users", "Import CSV"];
+  const allowedTabs = ["Dashboard", "Businesses", "Prospects", "Website Services", "Payments", "Users", "Import CSV"];
   const initialPage = allowedTabs.includes(params.tab || "") ? params.tab! : "Dashboard";
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -103,6 +103,23 @@ async function DashboardGate({
     };
   });
 
+  const { data: paymentRows } = await supabase.from("stripe_payments").select("*")
+    .eq("organization_id", membership.organization_id).order("created_at", { ascending: false }).limit(200);
+  const initialPayments = (paymentRows ?? []).map((p) => ({
+    id:p.id, business_name:customerById.get(p.customer_id)?.name || "Unknown business",
+    amount_total:Number(p.amount_total || 0), amount_refunded:Number(p.amount_refunded || 0),
+    currency:p.currency || "usd", status:p.status, payment_type:p.payment_type || "website",
+    payment_stage:p.payment_stage || "", description:p.description || "", created_at:p.created_at, paid_at:p.paid_at,
+  }));
+  const { data: subscriptionRows } = await supabase.from("billing_subscriptions").select("*")
+    .eq("organization_id", membership.organization_id).order("created_at", { ascending: false });
+  const initialSubscriptions = (subscriptionRows ?? []).map((s) => ({
+    id:s.id, business_name:customerById.get(s.customer_id)?.name || "Unknown business",
+    product_type:s.product_type, status:s.status, price_amount:s.price_amount == null ? null : Number(s.price_amount),
+    currency:s.currency || "usd", interval:s.interval || null, current_period_end:s.current_period_end,
+    cancel_at_period_end:s.cancel_at_period_end,
+  }));
+
   const { data: activityRows } = await supabase
     .from("activity_logs")
     .select("action, entity_type, details, created_at")
@@ -142,6 +159,9 @@ async function DashboardGate({
       initialProspects={prospects}
       initialWebsiteServices={initialWebsiteServices}
       businessOptions={businessOptions}
+      initialPayments={initialPayments}
+      initialSubscriptions={initialSubscriptions}
+      stripeConfigured={Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET)}
       initialActivity={initialActivity}
       initialError={params.error}
       initialPage={initialPage}

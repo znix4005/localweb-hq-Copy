@@ -7,6 +7,7 @@ import UsersPanel from "@/app/users-panel";
 import ImportCsvPanel from "@/app/import-csv-panel";
 import ProspectsPanel from "@/app/prospects-panel";
 import WebsiteServicesPanel from "@/app/website-services-panel";
+import PaymentsPanel from "@/app/payments-panel";
 
 type Customer = {
   id: string;
@@ -21,12 +22,15 @@ type Customer = {
 type Prospect = { id:string; business:string; contact_name:string; email:string; phone:string; website:string; address:string; industry:string; lead_source:string; prospect_stage:string; follow_up_date:string; notes:string };
 type WebsiteService = { id:string; customer_id:string; business_name:string; contact_name:string; email:string; domain:string; hosting_provider:string; domain_registrar:string; stage:string; payment_status:string; price:number|null; stripe_checkout_url:string; stripe_reference:string; maintenance_enabled:boolean; maintenance_due_date:string; domain_renewal_date:string; next_follow_up:string; notes:string; updated_at:string };
 type BusinessOption = { id:string; name:string; contact_name:string; email:string };
+type Payment = { id:string; business_name:string; amount_total:number; amount_refunded:number; currency:string; status:string; payment_type:string; payment_stage:string; description:string; created_at:string; paid_at:string|null };
+type BillingSubscription = { id:string; business_name:string; product_type:string; status:string; price_amount:number|null; currency:string; interval:string|null; current_period_end:string|null; cancel_at_period_end:boolean };
 
 const navigation = [
   { name: "Dashboard", icon: "⌂" },
   { name: "Businesses", icon: "♙" },
   { name: "Prospects", icon: "◎" },
   { name: "Website Services", icon: "▣" },
+  { name: "Payments", icon: "$" },
   { name: "Users", icon: "♙" },
 ];
 
@@ -48,6 +52,9 @@ export default function DashboardClient({
   initialProspects,
   initialWebsiteServices,
   businessOptions,
+  initialPayments,
+  initialSubscriptions,
+  stripeConfigured,
   initialActivity,
   initialError,
   initialPage,
@@ -60,6 +67,9 @@ export default function DashboardClient({
   initialProspects: Prospect[];
   initialWebsiteServices: WebsiteService[];
   businessOptions: BusinessOption[];
+  initialPayments: Payment[];
+  initialSubscriptions: BillingSubscription[];
+  stripeConfigured: boolean;
   initialActivity: ActivityItem[];
   initialError?: string;
   initialPage: string;
@@ -338,6 +348,8 @@ export default function DashboardClient({
             <ProspectsPanel prospects={initialProspects} canManage={canManage} />
           ) : activePage === "Website Services" ? (
             <WebsiteServicesPanel records={initialWebsiteServices} businesses={businessOptions} canManage={canManage} />
+          ) : activePage === "Payments" ? (
+            <PaymentsPanel payments={initialPayments} subscriptions={initialSubscriptions} connected={stripeConfigured} />
           ) : activePage === "Users" && isOwner ? (
             <UsersPanel />
           ) : activePage === "Businesses" ? (

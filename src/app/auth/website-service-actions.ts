@@ -34,7 +34,7 @@ export async function createWebsiteService(formData: FormData) {
   const nextFollowUp = clean(formData.get("nextFollowUp"), 10);
   const maintenanceDue = clean(formData.get("maintenanceDue"), 10);
   const renewalDate = clean(formData.get("domainRenewalDate"), 10);
-  if (!/^[0-9a-f-]{36}$/i.test(customerId) || !stages.includes(stage) || !payments.includes(paymentStatus) ||
+  if (!/^[0-9a-f-]{36}$/i.test(customerId) || !stages.includes(stage) ||
       (price !== null && (!Number.isFinite(price) || price < 0 || price > 1000000)) ||
       !validDate(nextFollowUp) || !validDate(maintenanceDue) || !validDate(renewalDate)) {
     redirect("/?tab=Website%20Services&error=Please%20check%20the%20website%20service%20details");

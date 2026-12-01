@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { createWebsiteService, updateWebsiteService, deleteWebsiteService } from "@/app/auth/website-service-actions";
 
 type BusinessOption = { id: string; name: string; contact_name: string; email: string };
@@ -22,6 +23,41 @@ const stages = ["awaiting_customer","setup","design","building","review","ready"
 const payments = ["not_sent","checkout_sent","paid","refunded"];
 const field = "w-full rounded-lg border border-white/10 bg-[#10151c] px-3 py-2.5 text-xs text-slate-100 outline-none focus:border-[#25b99b]";
 const label = "mb-1.5 block text-[10px] font-medium text-slate-400";
+
+function CheckoutLinkForm({ serviceId, defaultAmount }: { serviceId: string; defaultAmount: number | null }) {
+  const [amount, setAmount] = useState(defaultAmount == null ? "" : String(defaultAmount));
+  const [paymentType, setPaymentType] = useState("website");
+  const [recurring, setRecurring] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [url, setUrl] = useState("");
+  async function createLink() {
+    setBusy(true); setError(""); setUrl("");
+    try {
+      const response = await fetch("/api/stripe/checkout", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ serviceId, paymentType, amount: Math.round(Number(amount) * 100), recurring }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to create checkout link.");
+      setUrl(data.url || "");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to create checkout link."); }
+    finally { setBusy(false); }
+  }
+  return <div className="mt-4 rounded-lg border border-[#25b99b]/15 bg-[#101820] p-3">
+    <p className="text-[10px] font-semibold text-[#7ce2c9]">Create a Stripe payment link</p>
+    <div className="mt-3 grid gap-2 sm:grid-cols-4">
+      <select value={paymentType} onChange={e=>setPaymentType(e.target.value)} className={field}>
+        <option value="website">Website payment</option><option value="website_deposit">Website deposit</option><option value="website_balance">Final balance</option><option value="hosting">Hosting</option><option value="maintenance">Maintenance</option><option value="custom">Custom work</option>
+      </select>
+      <input aria-label="Payment amount in dollars" type="number" min="1" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Amount ($)" className={field}/>
+      <label className="flex items-center gap-2 rounded-lg border border-white/10 px-3 text-[10px] text-slate-300"><input type="checkbox" checked={recurring} onChange={e=>setRecurring(e.target.checked)} className="accent-[#25b99b]"/> Monthly recurring</label>
+      <button type="button" disabled={busy || !amount || Number(amount)<1} onClick={createLink} className="rounded-lg bg-[#25b99b] px-3 py-2 text-[10px] font-semibold text-[#07130f] disabled:opacity-50">{busy?"Creating...":"Create checkout"}</button>
+    </div>
+    {error && <p className="mt-2 text-[10px] text-red-300">{error}</p>}
+    {url && <div className="mt-3 flex flex-wrap items-center gap-3 text-[10px]"><a className="text-[#7ce2c9] underline" href={url} target="_blank" rel="noreferrer">Open payment checkout</a><button type="button" onClick={()=>navigator.clipboard.writeText(url)} className="text-slate-300 underline">Copy link</button></div>}
+  </div>;
+}
 
 export default function WebsiteServicesPanel({ records, businesses, canManage }: {
   records: Service[]; businesses: BusinessOption[]; canManage: boolean;
@@ -88,6 +124,7 @@ export default function WebsiteServicesPanel({ records, businesses, canManage }:
           {r.domain_renewal_date && <span className="text-slate-400">Domain renewal · {r.domain_renewal_date}</span>}
           {r.stripe_reference && <span className="text-slate-500">Stripe ref: {r.stripe_reference}</span>}
         </div>
+        {canManage && <CheckoutLinkForm serviceId={r.id} defaultAmount={r.price}/>}
         {canManage && <details className="mt-4 border-t border-white/[0.06] pt-3">
           <summary className="cursor-pointer text-[10px] font-semibold text-slate-400 hover:text-white">Edit this record</summary>
           <form action={updateWebsiteService} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -111,6 +148,6 @@ export default function WebsiteServicesPanel({ records, businesses, canManage }:
         </details>}
       </article>)}
     </div>
-    <p className="text-[10px] leading-5 text-slate-600">Stripe payment status is currently recorded here manually after checking Stripe. No card details or Stripe secret keys are stored in LocalWeb HQ. Customers remain responsible for their hosting and domain bills.</p>
+    <p className="text-[10px] leading-5 text-slate-600">Once Stripe is configured, verified payment events sync into the Payments page automatically. Never enter card details or secret keys here. Customers remain responsible for their hosting and domain bills unless you manage those services.</p>
   </div>;
 }
