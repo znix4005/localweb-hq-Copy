@@ -432,6 +432,7 @@ export default function DashboardClient({
                                   <button className="rounded bg-[#25b99b] px-3 py-2 text-[10px] font-semibold text-[#07130f]">Save changes</button>
                                 </form>
                               </details>}
+                              {isOwner && <a href={`/admin/customer-preview/${customer.id}`} className="mb-2 inline-flex rounded-md border border-[#25b99b]/30 px-2.5 py-2 text-[10px] font-medium text-[#7ce2c9] hover:bg-[#25b99b]/10">Preview customer portal ↗</a>}
                               {isOwner && <CustomerPortalAccess customerId={customer.id} email={customer.email} />}
                               {canManage && <form action={deleteBusiness}>
                                 <input type="hidden" name="returnTo" value="Businesses" />

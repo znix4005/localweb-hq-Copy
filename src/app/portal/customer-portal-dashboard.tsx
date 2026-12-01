@@ -20,9 +20,9 @@ const fmt=(cents:number,currency="usd")=>new Intl.NumberFormat("en-US",{style:"c
 const title=(v:string)=>v.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 const stages:Record<string,string>={awaiting_customer:"Waiting on you",setup:"Account setup",design:"Design",building:"Website being built",review:"Ready for your review",ready:"Ready to launch",live:"Website live",paused:"On hold"};
 
-export default function CustomerPortalDashboard({businessName,contactName,email,services,payments,subscriptions,paymentState,welcome,logoutAction}:{ 
+export default function CustomerPortalDashboard({businessName,contactName,email,services,payments,subscriptions,paymentState,welcome,previewMode=false,logoutAction}:{
   businessName:string;contactName:string;email:string;services:Service[];payments:Payment[];
-  subscriptions:Subscription[];paymentState:string;welcome:boolean;logoutAction:()=>Promise<void>;
+  subscriptions:Subscription[];paymentState:string;welcome:boolean;previewMode?:boolean;logoutAction:()=>Promise<void>;
 }) {
   const [busy,setBusy]=useState("");
   const [error,setError]=useState("");
@@ -41,7 +41,7 @@ export default function CustomerPortalDashboard({businessName,contactName,email,
     <header className="border-b border-white/[0.07] bg-[#111820]">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5">
         <div><p className="text-sm font-bold tracking-wide">LOCALWEB<span className="text-[#25b99b]"> HQ</span></p><p className="mt-1 text-[9px] uppercase tracking-[0.18em] text-slate-500">Customer Portal</p></div>
-        <form action={logoutAction}><button className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5">Sign out</button></form>
+        <form action={logoutAction}><button className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5">{previewMode?"Back to admin":"Sign out"}</button></form>
       </div>
     </header>
     <div className="mx-auto max-w-5xl space-y-7 px-5 py-8 sm:py-10">
@@ -66,7 +66,7 @@ export default function CustomerPortalDashboard({businessName,contactName,email,
           </div>
           {(s.hosting_provider||s.domain_registrar||s.maintenance_enabled)&&<div className="mt-4 border-t border-white/[0.06] pt-4 text-[10px] text-slate-400">{s.hosting_provider&&<p>Hosting: {s.hosting_provider}</p>}{s.domain_registrar&&<p className="mt-1">Domain registrar: {s.domain_registrar}</p>}{s.maintenance_enabled&&<p className="mt-1">Maintenance plan active{s.maintenance_due_date?" · next review "+s.maintenance_due_date:""}</p>}</div>}
           {s.domain_renewal_date&&<p className="mt-3 text-[10px] text-slate-500">Domain renewal date: {s.domain_renewal_date}</p>}
-          {s.amount_due!=null&&s.amount_due>0&&<div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4"><p className="text-xs text-slate-300">Balance due <strong className="ml-1 text-white">{fmt(s.amount_due)}</strong></p><button disabled={busy===s.id} onClick={()=>void pay(s.id)} className="rounded-lg bg-[#25b99b] px-5 py-3 text-xs font-semibold text-[#07130f] disabled:opacity-50">{busy===s.id?"Opening secure checkout…":"Pay balance securely"}</button></div>}
+          {s.amount_due!=null&&s.amount_due>0&&<div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4"><p className="text-xs text-slate-300">Balance due <strong className="ml-1 text-white">{fmt(s.amount_due)}</strong></p>{previewMode?<button disabled className="cursor-not-allowed rounded-lg border border-white/10 px-5 py-3 text-xs font-semibold text-slate-500">Checkout disabled in preview</button>:<button disabled={busy===s.id} onClick={()=>void pay(s.id)} className="rounded-lg bg-[#25b99b] px-5 py-3 text-xs font-semibold text-[#07130f] disabled:opacity-50">{busy===s.id?"Opening secure checkout…":"Pay balance securely"}</button>}</div>}
           {s.amount_due===0&&s.price!=null&&<p className="mt-5 border-t border-white/[0.06] pt-4 text-xs font-medium text-[#7ce2c9]">Paid in full</p>}
         </article>)}
       </section>
