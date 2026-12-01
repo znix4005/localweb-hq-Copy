@@ -9,38 +9,38 @@ export async function POST(request: Request) {
   const { data: membership, error: membershipError } = await supabase.from("organization_memberships")
     .select("organization_id, role").eq("user_id", user.id).limit(1).maybeSingle();
   if (membershipError || !membership) return NextResponse.json({ error: "Workspace membership could not be verified." }, { status: 403 });
-  if (!["owner", "admin"].includes(membership.role)) return NextResponse.json({ error: "Only owners and admins can import businesses." }, { status: 403 });
+  if (!["owner", "admin"].includes(membership.role)) return NextResponse.json({ error: "Only owners and admins can import prospects." }, { status: 403 });
 
   let body: { rows?: unknown };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid import request." }, { status: 400 }); }
   if (!Array.isArray(body.rows) || body.rows.length < 1 || body.rows.length > 500)
-    return NextResponse.json({ error: "Choose between 1 and 500 businesses per import." }, { status: 400 });
+    return NextResponse.json({ error: "Choose between 1 and 500 prospects per import." }, { status: 400 });
 
   const rows = [];
   for (let i = 0; i < body.rows.length; i++) {
     const value = body.rows[i] as Record<string, unknown>;
-    const business_name = typeof value?.business_name === "string" ? value.business_name.trim() : "";
-    const contact_name = typeof value?.contact_name === "string" ? value.contact_name.trim() : "";
-    const email = typeof value?.email === "string" ? value.email.trim().toLowerCase() : "";
-    const phone = typeof value?.phone === "string" ? value.phone.trim() : "";
-    const notes = typeof value?.notes === "string" ? value.notes.trim() : "";
-    const rawStatus = typeof value?.status === "string" ? value.status.trim().toLowerCase() : "";
-    const status = rawStatus || "prospect";
+    const get = (key: string) => typeof value?.[key] === "string" ? (value[key] as string).trim() : "";
+    const business_name=get("business_name"), contact_name=get("contact_name"), email=get("email").toLowerCase();
+    const phone=get("phone"), website=get("website"), address=get("address"), industry=get("industry");
+    const lead_source=get("lead_source"), notes=get("notes");
     if (!business_name || business_name.length > 160 || contact_name.length > 160 || email.length > 254 ||
-        phone.length > 40 || notes.length > 4000 || !["active", "prospect", "inactive"].includes(status) ||
+        phone.length > 40 || website.length > 500 || address.length > 500 || industry.length > 120 ||
+        lead_source.length > 120 || notes.length > 4000 ||
         (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-      return NextResponse.json({ error: `Row ${i + 2} has invalid information. Check required fields, email, status, and field lengths.` }, { status: 400 });
+      return NextResponse.json({ error: `Row ${i + 2} has invalid information. Check required fields, email, and field lengths.` }, { status: 400 });
     }
     rows.push({ organization_id: membership.organization_id, name: business_name, contact_name: contact_name || null,
-      email: email || null, phone: phone || null, status, notes: notes || null, created_by: user.id });
+      email: email || null, phone: phone || null, website: website || null, address: address || null,
+      industry: industry || null, lead_source: lead_source || null, status: "prospect",
+      prospect_stage: "new", notes: notes || null, created_by: user.id });
   }
 
   const { data: inserted, error: insertError } = await supabase.from("customers").insert(rows).select("id");
-  if (insertError || !inserted) return NextResponse.json({ error: insertError?.message || "Businesses could not be saved." }, { status: 400 });
+  if (insertError || !inserted) return NextResponse.json({ error: insertError?.message || "Prospects could not be saved." }, { status: 400 });
 
   await supabase.from("activity_logs").insert({
     organization_id: membership.organization_id, actor_user_id: user.id,
-    action: "customers.csv_imported", entity_type: "customer", details: { imported_count: inserted.length },
+    action: "prospects.csv_imported", entity_type: "customer", details: { imported_count: inserted.length },
   });
   return NextResponse.json({ imported: inserted.length });
 }
