@@ -8,6 +8,7 @@ import WebsitesPanel from "@/app/websites-panel";
 import ProjectsPanel from "@/app/projects-panel";
 import OperationsPanel from "@/app/operations-panel";
 import ImportCsvPanel from "@/app/import-csv-panel";
+import ProspectsPanel from "@/app/prospects-panel";
 
 type Customer = {
   id: string;
@@ -18,6 +19,8 @@ type Customer = {
   status: string;
   notes: string;
 };
+
+type Prospect = { id:string; business:string; contact_name:string; email:string; phone:string; website:string; address:string; industry:string; lead_source:string; prospect_stage:string; follow_up_date:string; notes:string };
 
 type Website = {
   id: string;
@@ -52,6 +55,7 @@ const navigation = [
   { name: "Websites", icon: "▣" },
   { name: "Operations", icon: "⚙" },
   { name: "Businesses", icon: "♙" },
+  { name: "Prospects", icon: "◎" },
   { name: "Projects", icon: "⇄" },
   { name: "Users", icon: "♙" },
 ];
@@ -71,6 +75,7 @@ export default function DashboardClient({
   canManage,
   organizationName,
   initialCustomers,
+  initialProspects,
   initialActivity,
   websites,
   projects,
@@ -84,6 +89,7 @@ export default function DashboardClient({
   canManage: boolean;
   organizationName: string;
   initialCustomers: Customer[];
+  initialProspects: Prospect[];
   initialActivity: ActivityItem[];
   websites: Website[];
   projects: Project[];
@@ -430,6 +436,8 @@ export default function DashboardClient({
               </section>
               <p className="text-[10px] text-amber-300">CSV upload and database importing will be connected next. This page currently provides the approved spreadsheet format and downloadable template.</p>
             </div>
+          ) : activePage === "Prospects" ? (
+            <ProspectsPanel prospects={initialProspects} canManage={canManage} />
           ) : activePage === "Websites" ? (
             <WebsitesPanel
               websites={websites}

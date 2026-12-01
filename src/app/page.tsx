@@ -21,7 +21,7 @@ async function DashboardGate({
   searchParams: Promise<{ error?: string; tab?: string }>;
 }) {
   const params = await searchParams;
-  const allowedTabs = ["Dashboard", "Websites", "Businesses", "Projects", "Operations", "Users", "Import CSV"];
+  const allowedTabs = ["Dashboard", "Websites", "Businesses", "Prospects", "Projects", "Operations", "Users", "Import CSV"];
   const initialPage = allowedTabs.includes(params.tab || "") ? params.tab! : "Dashboard";
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -68,11 +68,13 @@ async function DashboardGate({
 
   const { data: customerRows, error: customersError } = await supabase
     .from("customers")
-    .select("id, name, contact_name, email, phone, status, notes")
+    .select("id, name, contact_name, email, phone, status, notes, website, address, industry, lead_source, prospect_stage, follow_up_date")
     .eq("organization_id", membership.organization_id)
     .order("created_at", { ascending: false });
 
-  const customers = customersError ? [] : (customerRows ?? []).map((customer) => ({
+  const prospectRows = (customerRows ?? []).filter((customer) => customer.status === "prospect");
+  const prospects = prospectRows.map((p) => ({ id:p.id, business:p.name, contact_name:p.contact_name || "", email:p.email || "", phone:p.phone || "", website:p.website || "", address:p.address || "", industry:p.industry || "", lead_source:p.lead_source || "", prospect_stage:p.prospect_stage || "new", follow_up_date:p.follow_up_date || "", notes:p.notes || "" }));
+  const customers = customersError ? [] : (customerRows ?? []).filter((customer) => customer.status !== "prospect").map((customer) => ({
     id: customer.id,
     name: customer.contact_name || customer.name,
     business: customer.name,
@@ -158,6 +160,7 @@ async function DashboardGate({
       canManage={membership.role === "owner" || membership.role === "admin"}
       organizationName={organization.name}
       initialCustomers={customers}
+      initialProspects={prospects}
       initialActivity={initialActivity}
       websites={websites}
       projects={projects}
