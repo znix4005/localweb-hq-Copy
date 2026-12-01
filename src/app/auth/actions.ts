@@ -194,6 +194,148 @@ export async function deleteCustomer(formData: FormData) {
   redirect("/");
 }
 
+export async function createWebsite(formData: FormData) {
+  const name = String(formData.get("name") || "").trim();
+  const customerId = String(formData.get("customerId") || "").trim() || null;
+  const domain = String(formData.get("domain") || "").trim().toLowerCase();
+  const hostingProvider = String(formData.get("hostingProvider") || "").trim();
+  const repositoryUrl = String(formData.get("repositoryUrl") || "").trim();
+  const deploymentUrl = String(formData.get("deploymentUrl") || "").trim();
+
+  const validOptionalUrl = (value: string) => {
+    if (!value) return true;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" || url.protocol === "http:";
+    } catch {
+      return false;
+    }
+  };
+
+  if (!name || name.length > 160 || domain.length > 253 ||
+      hostingProvider.length > 120 || !validOptionalUrl(repositoryUrl) ||
+      !validOptionalUrl(deploymentUrl)) {
+    redirect("/?error=Please%20enter%20valid%20website%20details");
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+
+  const { data: membership } = await supabase
+    .from("organization_memberships")
+    .select("organization_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+  if (!membership) redirect("/onboarding");
+
+  const { data: website, error } = await supabase
+    .from("websites")
+    .insert({
+      organization_id: membership.organization_id,
+      customer_id: customerId,
+      name,
+      domain: domain || null,
+      hosting_provider: hostingProvider || null,
+      repository_url: repositoryUrl || null,
+      deployment_url: deploymentUrl || null,
+      status: "draft",
+      created_by: user.id,
+    })
+    .select("id")
+    .single();
+
+  if (error || !website) {
+    redirect("/?error=Unable%20to%20save%20website.%20Check%20the%20customer%20and%20workspace.");
+  }
+
+  await supabase.from("activity_logs").insert({
+    organization_id: membership.organization_id,
+    actor_user_id: user.id,
+    action: "website.created",
+    entity_type: "website",
+    entity_id: website.id,
+    details: { website_name: name, domain },
+  });
+
+  revalidatePath("/");
+  redirect("/");
+}
+
+export async function updateWebsiteStatus(formData: FormData) {
+  const id = String(formData.get("websiteId") || "");
+  const status = String(formData.get("status") || "");
+  const allowed = ["draft", "preview", "live", "paused", "archived"];
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !allowed.includes(status)) redirect("/");
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+
+  const { data: membership } = await supabase
+    .from("organization_memberships")
+    .select("organization_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+  if (!membership) redirect("/onboarding");
+
+  const { error } = await supabase
+    .from("websites")
+    .update({ status })
+    .eq("id", id)
+    .eq("organization_id", membership.organization_id);
+  if (error) redirect("/?error=Unable%20to%20update%20website%20status");
+
+  await supabase.from("activity_logs").insert({
+    organization_id: membership.organization_id,
+    actor_user_id: user.id,
+    action: "website.status_updated",
+    entity_type: "website",
+    entity_id: id,
+    details: { status },
+  });
+
+  revalidatePath("/");
+  redirect("/");
+}
+
+export async function deleteWebsite(formData: FormData) {
+  const id = String(formData.get("websiteId") || "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/");
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+
+  const { data: membership } = await supabase
+    .from("organization_memberships")
+    .select("organization_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+  if (!membership) redirect("/onboarding");
+
+  const { error } = await supabase
+    .from("websites")
+    .delete()
+    .eq("id", id)
+    .eq("organization_id", membership.organization_id);
+  if (error) redirect("/?error=Unable%20to%20delete%20website");
+
+  await supabase.from("activity_logs").insert({
+    organization_id: membership.organization_id,
+    actor_user_id: user.id,
+    action: "website.deleted",
+    entity_type: "website",
+    entity_id: id,
+  });
+
+  revalidatePath("/");
+  redirect("/");
+}
+
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();

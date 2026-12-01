@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { createCustomer, deleteCustomer, logout } from "@/app/auth/actions";
+import WebsitesPanel from "@/app/websites-panel";
 
 type Customer = {
   id: string;
@@ -10,6 +11,17 @@ type Customer = {
   business: string;
   email: string;
   phone: string;
+};
+
+type Website = {
+  id: string;
+  name: string;
+  domain: string;
+  status: string;
+  hosting_provider: string;
+  repository_url: string;
+  deployment_url: string;
+  customer_id: string | null;
 };
 
 const navigation = [
@@ -46,6 +58,7 @@ export default function DashboardClient({
   organizationName,
   initialCustomers,
   initialActivity,
+  websites,
   websiteCount,
   projectCount,
   initialError,
@@ -54,6 +67,7 @@ export default function DashboardClient({
   organizationName: string;
   initialCustomers: Customer[];
   initialActivity: ActivityItem[];
+  websites: Website[];
   websiteCount: number;
   projectCount: number;
   initialError?: string;
@@ -347,6 +361,11 @@ export default function DashboardClient({
                 </div>
               </aside>
             </div>
+          ) : activePage === "Websites" ? (
+            <WebsitesPanel
+              websites={websites}
+              customers={customers.map((customer) => ({ id: customer.id, name: customer.business }))}
+            />
           ) : activePage === "Customers" ? (
             <div className="p-5 sm:p-8">
               <div className="mb-7 flex flex-wrap items-end justify-between gap-4">

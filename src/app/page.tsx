@@ -80,8 +80,9 @@ async function DashboardGate({
   const [websitesResult, projectsResult, activityResult] = await Promise.all([
     supabase
       .from("websites")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", membership.organization_id),
+      .select("id, name, domain, status, hosting_provider, repository_url, deployment_url, customer_id")
+      .eq("organization_id", membership.organization_id)
+      .order("created_at", { ascending: false }),
     supabase
       .from("projects")
       .select("id", { count: "exact", head: true })
@@ -93,6 +94,17 @@ async function DashboardGate({
       .order("created_at", { ascending: false })
       .limit(8),
   ]);
+
+  const websites = (websitesResult.data ?? []).map((site) => ({
+    id: site.id,
+    name: site.name,
+    domain: site.domain || "",
+    status: site.status,
+    hosting_provider: site.hosting_provider || "",
+    repository_url: site.repository_url || "",
+    deployment_url: site.deployment_url || "",
+    customer_id: site.customer_id,
+  }));
 
   const initialActivity = (activityResult.data ?? []).map((entry) => {
     const created = entry.action === "customer.created";
@@ -122,7 +134,8 @@ async function DashboardGate({
       organizationName={organization.name}
       initialCustomers={customers}
       initialActivity={initialActivity}
-      websiteCount={websitesResult.count ?? 0}
+      websites={websites}
+      websiteCount={websites.length}
       projectCount={projectsResult.count ?? 0}
       initialError={params.error}
     />
