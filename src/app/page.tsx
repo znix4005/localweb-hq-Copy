@@ -21,7 +21,7 @@ async function DashboardGate({
   searchParams: Promise<{ error?: string; tab?: string }>;
 }) {
   const params = await searchParams;
-  const allowedTabs = ["Dashboard", "Businesses", "Prospects", "Users", "Import CSV"];
+  const allowedTabs = ["Dashboard", "Businesses", "Prospects", "Website Services", "Users", "Import CSV"];
   const initialPage = allowedTabs.includes(params.tab || "") ? params.tab! : "Dashboard";
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -83,6 +83,25 @@ async function DashboardGate({
     status: customer.status || "active",
     notes: customer.notes || "",
   }));
+  const businessOptions = customersError ? [] : (customerRows ?? []).filter((customer) => customer.status !== "prospect").map((customer) => ({
+    id: customer.id, name: customer.name, contact_name: customer.contact_name || "", email: customer.email || "",
+  }));
+  const { data: serviceRows } = await supabase.from("website_service_records").select("*")
+    .eq("organization_id", membership.organization_id).order("updated_at", { ascending: false });
+  const customerById = new Map((customerRows ?? []).map((customer) => [customer.id, customer]));
+  const initialWebsiteServices = (serviceRows ?? []).map((record) => {
+    const business = customerById.get(record.customer_id);
+    return {
+      id: record.id, customer_id: record.customer_id, business_name: business?.name || "Unknown business",
+      contact_name: business?.contact_name || "", email: business?.email || "", domain: record.domain || "",
+      hosting_provider: record.hosting_provider || "", domain_registrar: record.domain_registrar || "",
+      stage: record.stage, payment_status: record.payment_status, price: record.price == null ? null : Number(record.price),
+      stripe_checkout_url: record.stripe_checkout_url || "", stripe_reference: record.stripe_reference || "",
+      maintenance_enabled: record.maintenance_enabled, maintenance_due_date: record.maintenance_due_date || "",
+      domain_renewal_date: record.domain_renewal_date || "", next_follow_up: record.next_follow_up || "",
+      notes: record.notes || "", updated_at: record.updated_at,
+    };
+  });
 
   const { data: activityRows } = await supabase
     .from("activity_logs")
@@ -121,6 +140,8 @@ async function DashboardGate({
       organizationName={organization.name}
       initialCustomers={customers}
       initialProspects={prospects}
+      initialWebsiteServices={initialWebsiteServices}
+      businessOptions={businessOptions}
       initialActivity={initialActivity}
       initialError={params.error}
       initialPage={initialPage}
