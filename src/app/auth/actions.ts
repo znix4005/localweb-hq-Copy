@@ -211,6 +211,7 @@ export async function createWebsite(formData: FormData) {
   const hostingProvider = String(formData.get("hostingProvider") || "").trim();
   const repositoryUrl = String(formData.get("repositoryUrl") || "").trim();
   const deploymentUrl = String(formData.get("deploymentUrl") || "").trim();
+  const monitorEnabled = formData.get("monitorEnabled") === "on";
 
   const validOptionalUrl = (value: string) => {
     if (!value) return true;
@@ -250,6 +251,7 @@ export async function createWebsite(formData: FormData) {
       hosting_provider: hostingProvider || null,
       repository_url: repositoryUrl || null,
       deployment_url: deploymentUrl || null,
+      monitor_enabled: monitorEnabled,
       status: "draft",
       created_by: user.id,
     })
@@ -282,6 +284,7 @@ export async function updateWebsite(formData: FormData) {
   const repositoryUrl = String(formData.get("repositoryUrl") || "").trim();
   const deploymentUrl = String(formData.get("deploymentUrl") || "").trim();
   const status = String(formData.get("status") || "draft");
+  const monitorEnabled = formData.get("monitorEnabled") === "on";
   const validUrl = (value: string) => {
     if (!value) return true;
     try { const parsed = new URL(value); return parsed.protocol === "https:" || parsed.protocol === "http:"; }
@@ -302,6 +305,7 @@ export async function updateWebsite(formData: FormData) {
   const { error } = await supabase.from("websites").update({
     name, customer_id: customerId, domain: domain || null, hosting_provider: hostingProvider || null,
     repository_url: repositoryUrl || null, deployment_url: deploymentUrl || null, status,
+    monitor_enabled: monitorEnabled,
   }).eq("id", id).eq("organization_id", membership.organization_id);
   if (error) redirect("/?tab=Websites&error=Unable%20to%20update%20website");
   await supabase.from("activity_logs").insert({

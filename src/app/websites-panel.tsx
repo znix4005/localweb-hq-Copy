@@ -12,6 +12,11 @@ type Website = {
   repository_url: string;
   deployment_url: string;
   customer_id: string | null;
+  monitor_enabled: boolean;
+  last_check_at: string | null;
+  last_status_code: number | null;
+  last_response_ms: number | null;
+  last_error: string;
 };
 type Customer = { id: string; name: string };
 
@@ -28,10 +33,13 @@ export default function WebsitesPanel({ websites, customers, canManage }: { webs
   const [search, setSearch] = useState("");
   const [requestLinks, setRequestLinks] = useState<Record<string,string>>({});
   const [trackingSnippets, setTrackingSnippets] = useState<Record<string,string>>({});
+  const [monitorResults, setMonitorResults] = useState<Record<string,{status:string;statusCode:number|null;responseMs:number|null;checkedAt:string;error:string|null}>>({});
+  const [monitorBusy, setMonitorBusy] = useState("");
   const [linkBusy, setLinkBusy] = useState("");
   const [linkError, setLinkError] = useState("");
   async function generateRequestLink(websiteId:string){setLinkBusy(websiteId);setLinkError("");try{const response=await fetch("/api/website/request-link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({websiteId})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not create request link.");setRequestLinks(current=>({...current,[websiteId]:result.url}));}catch(error){setLinkError(error instanceof Error?error.message:"Could not create request link.");}finally{setLinkBusy("");}}
   async function generateTrackingSnippet(websiteId:string){setLinkBusy(websiteId);setLinkError("");try{const response=await fetch("/api/website/tracking",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({websiteId})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not create tracking snippet.");setTrackingSnippets(current=>({...current,[websiteId]:result.snippet}));}catch(error){setLinkError(error instanceof Error?error.message:"Could not create tracking snippet.");}finally{setLinkBusy("");}}
+  async function checkWebsite(websiteId:string){setMonitorBusy(websiteId);setLinkError("");try{const response=await fetch("/api/monitor",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({websiteId})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Website check failed.");setMonitorResults(current=>({...current,[websiteId]:result}));}catch(error){setLinkError(error instanceof Error?error.message:"Website check failed.");}finally{setMonitorBusy("");}}
   const filtered = useMemo(() => websites.filter((site) =>
     `${site.name} ${site.domain}`.toLowerCase().includes(search.toLowerCase())
   ), [websites, search]);
@@ -75,14 +83,31 @@ export default function WebsitesPanel({ websites, customers, canManage }: { webs
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-[9px] uppercase tracking-wider text-slate-500">
-                <tr><th className="p-4">Website</th><th className="p-4">Domain</th><th className="p-4">Status</th><th className="p-4">Hosting</th><th className="p-4">Links</th>{canManage && <th className="p-4">Actions</th>}</tr>
+                <tr><th className="p-4">Website</th><th className="p-4">Domain</th><th className="p-4">Status</th><th className="p-4">Live monitor</th><th className="p-4">Hosting</th><th className="p-4">Links</th>{canManage && <th className="p-4">Actions</th>}</tr>
               </thead>
               <tbody>
-                {filtered.map((site) => (
+                {filtered.map((site) => {
+                  const latest = monitorResults[site.id];
+                  const monitorStatus = latest?.status || (site.last_error ? "down" : site.last_status_code ? (site.last_status_code < 500 ? "up" : "down") : "unknown");
+                  const statusCode = latest?.statusCode ?? site.last_status_code;
+                  const responseMs = latest?.responseMs ?? site.last_response_ms;
+                  const checkedAt = latest?.checkedAt ?? site.last_check_at;
+                  return (
                   <tr key={site.id} className="border-t border-white/[0.06] align-top">
                     <td className="p-4 font-medium text-slate-200">{site.name}</td>
                     <td className="p-4 text-slate-400">{site.domain || "—"}</td>
                     <td className="p-4"><span className={`rounded-full px-2.5 py-1 text-[9px] font-semibold capitalize ${statusStyles[site.status] || statusStyles.draft}`}>{site.status.replace("_", " ")}</span></td>
+                    <td className="p-4">
+                      <div className="flex items-center gap-2">
+                        <span className={`h-2 w-2 rounded-full ${monitorStatus === "up" ? "bg-[#25b99b]" : monitorStatus === "down" ? "bg-red-400" : "bg-slate-500"}`} />
+                        <span className={`text-[10px] font-semibold uppercase ${monitorStatus === "up" ? "text-[#7ce2c9]" : monitorStatus === "down" ? "text-red-300" : "text-slate-400"}`}>{monitorStatus === "up" ? "Online" : monitorStatus === "down" ? "Down" : "Not checked"}</span>
+                      </div>
+                      <p className="mt-1 text-[9px] text-slate-500">{statusCode ? `HTTP ${statusCode}` : "No response"}{responseMs !== null ? ` · ${responseMs} ms` : ""}</p>
+                      <p className="mt-1 text-[9px] text-slate-600">{checkedAt ? new Date(checkedAt).toLocaleString() : "Never checked"}</p>
+                      <p className="mt-1 text-[9px] text-slate-600">{site.monitor_enabled ? "Scheduled monitoring enabled" : "Manual checks only"}</p>
+                      {latest?.error && <p className="mt-1 max-w-[180px] text-[9px] text-red-300">{latest.error}</p>}
+                      {canManage && <button type="button" disabled={monitorBusy === site.id} onClick={() => checkWebsite(site.id)} className="mt-2 rounded-md border border-white/10 px-2 py-1.5 text-[9px] text-[#7ce2c9] disabled:opacity-50">{monitorBusy === site.id ? "Checking…" : "Check now"}</button>}
+                    </td>
                     <td className="p-4 text-slate-400">{site.hosting_provider || "—"}</td>
                     <td className="space-y-2 p-4">
                       {site.deployment_url && <a className="block text-[#25b99b] hover:underline" href={site.deployment_url} target="_blank" rel="noreferrer">Open site ↗</a>}
@@ -102,6 +127,7 @@ export default function WebsitesPanel({ websites, customers, canManage }: { webs
                           <input name="repositoryUrl" type="url" defaultValue={site.repository_url} placeholder="Repository URL" className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]" />
                           <input name="deploymentUrl" type="url" defaultValue={site.deployment_url} placeholder="Deployment URL" className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]" />
                           <select name="status" defaultValue={site.status} className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]">{["draft","preview","live","paused","archived"].map(status=><option key={status} value={status}>{status}</option>)}</select>
+                          <label className="flex items-center gap-2 text-[10px] text-slate-300"><input type="checkbox" name="monitorEnabled" defaultChecked={site.monitor_enabled} className="accent-[#25b99b]" /> Enable scheduled monitoring</label>
                           <button className="rounded bg-[#25b99b] px-3 py-2 text-[10px] font-semibold text-[#07130f]">Save changes</button>
                         </form>
                       </details>
@@ -122,7 +148,8 @@ export default function WebsitesPanel({ websites, customers, canManage }: { webs
                       </form>
                     </td>}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -144,6 +171,7 @@ export default function WebsitesPanel({ websites, customers, canManage }: { webs
               <label className="block"><span className="mb-2 block text-[10px] text-slate-400">Hosting Provider</span><input name="hostingProvider" placeholder="Cloudflare Pages, Vercel, etc." className="w-full rounded-lg border border-white/[0.08] bg-[#10151c] px-4 py-3 text-xs outline-none focus:border-[#25b99b]" /></label>
               <label className="block"><span className="mb-2 block text-[10px] text-slate-400">Git Repository URL</span><input name="repositoryUrl" type="url" placeholder="https://github.com/..." className="w-full rounded-lg border border-white/[0.08] bg-[#10151c] px-4 py-3 text-xs outline-none focus:border-[#25b99b]" /></label>
               <label className="block"><span className="mb-2 block text-[10px] text-slate-400">Live / Preview URL</span><input name="deploymentUrl" type="url" placeholder="https://..." className="w-full rounded-lg border border-white/[0.08] bg-[#10151c] px-4 py-3 text-xs outline-none focus:border-[#25b99b]" /></label>
+              <label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" name="monitorEnabled" className="accent-[#25b99b]" /> Enable scheduled monitoring for this website</label>
               <div className="flex justify-end gap-3 pt-3"><button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-white/10 px-4 py-2.5 text-xs text-slate-400">Cancel</button><button type="submit" className="rounded-lg bg-[#25b99b] px-5 py-2.5 text-xs font-semibold text-[#07130f]">Save Website</button></div>
             </form>
           </div>

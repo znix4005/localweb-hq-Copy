@@ -28,6 +28,11 @@ type Website = {
   repository_url: string;
   deployment_url: string;
   customer_id: string | null;
+  monitor_enabled: boolean;
+  last_check_at: string | null;
+  last_status_code: number | null;
+  last_response_ms: number | null;
+  last_error: string;
 };
 
 type Project = {
@@ -44,10 +49,10 @@ type Project = {
 
 const navigation = [
   { name: "Dashboard", icon: "⌂" },
-  { name: "Businesses", icon: "♙" },
   { name: "Websites", icon: "▣" },
-  { name: "Projects", icon: "⇄" },
   { name: "Operations", icon: "⚙" },
+  { name: "Businesses", icon: "♙" },
+  { name: "Projects", icon: "⇄" },
   { name: "Users", icon: "♙" },
 ];
 
@@ -110,10 +115,9 @@ export default function DashboardClient({
       });
     return () => { active = false; };
   }, []);
-  const downWebsites = websites.filter((site) => /down|offline|error|failed|issue/i.test(site.status));
-  const healthyWebsites = websites.filter((site) => /online|active|live|published|healthy/i.test(site.status));
+  const downWebsites = websites.filter((site) => Boolean(site.last_error) || (site.last_status_code !== null && site.last_status_code >= 500));
+  const healthyWebsites = websites.filter((site) => !site.last_error && site.last_status_code !== null && site.last_status_code < 500);
   const unknownWebsites = websites.length - downWebsites.length - healthyWebsites.length;
-  const pendingProjects = projects.filter((project) => /pending|in progress|review|blocked/i.test(project.status));
 
   const filteredCustomers = useMemo(
     () =>
@@ -140,7 +144,7 @@ export default function DashboardClient({
                 LOCALWEB<span className="text-[#25b99b]"> HQ</span>
               </p>
               <p className="text-[9px] uppercase tracking-[0.16em] text-slate-500">
-                Management
+                Website Tracking
               </p>
             </div>
           </div>
@@ -232,16 +236,16 @@ export default function DashboardClient({
                     <p className="mt-2 text-2xl font-semibold">{websites.length}</p>
                   </div>
                   <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
-                    <p className="text-[10px] text-slate-500">Reported online</p>
+                    <p className="text-[10px] text-slate-500">Online</p>
                     <p className="mt-2 text-2xl font-semibold text-[#25b99b]">{healthyWebsites.length}</p>
                   </div>
                   <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
-                    <p className="text-[10px] text-slate-500">Reported issues</p>
+                    <p className="text-[10px] text-slate-500">Down</p>
                     <p className="mt-2 text-2xl font-semibold text-red-400">{downWebsites.length}</p>
                   </div>
                   <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4">
-                    <p className="text-[10px] text-slate-500">Open projects</p>
-                    <p className="mt-2 text-2xl font-semibold">{pendingProjects.length}</p>
+                    <p className="text-[10px] text-slate-500">Scheduled checks</p>
+                    <p className="mt-2 text-2xl font-semibold">{websites.filter((site) => site.monitor_enabled).length}</p>
                   </div>
                 </div>
 
@@ -249,7 +253,7 @@ export default function DashboardClient({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h3 className="text-sm font-semibold">Website health</h3>
-                      <p className="mt-1 text-[10px] text-slate-500">Based on each website&apos;s saved status</p>
+                      <p className="mt-1 text-[10px] text-slate-500">Based on each website&apos;s latest live HTTP check</p>
                     </div>
                     <button onClick={() => setActivePage("Websites")} className="text-[10px] text-[#25b99b] hover:underline">Manage websites →</button>
                   </div>
@@ -258,8 +262,8 @@ export default function DashboardClient({
                   ) : (
                     <div className="mt-4 space-y-2">
                       {websites.slice(0, 6).map((site) => {
-                        const isDown = /down|offline|error|failed|issue/i.test(site.status);
-                        const isHealthy = /online|active|live|published|healthy/i.test(site.status);
+                        const isDown = Boolean(site.last_error) || (site.last_status_code !== null && site.last_status_code >= 500);
+                        const isHealthy = !site.last_error && site.last_status_code !== null && site.last_status_code < 500;
                         return (
                           <div key={site.id} className="flex items-center justify-between gap-3 rounded-lg bg-[#111720] px-3 py-3">
                             <div className="min-w-0">
@@ -267,13 +271,13 @@ export default function DashboardClient({
                               <p className="truncate text-[10px] text-slate-500">{site.domain || "No domain added"}</p>
                             </div>
                             <span className={`shrink-0 rounded-full px-2.5 py-1 text-[9px] font-semibold ${isDown ? "bg-red-500/10 text-red-400" : isHealthy ? "bg-[#25b99b]/10 text-[#25b99b]" : "bg-amber-500/10 text-amber-300"}`}>
-                              {site.status || "Status unknown"}
+                              {isDown ? "Down" : isHealthy ? "Online" : "Not checked"}
                             </span>
                           </div>
                         );
                       })}
-                      {unknownWebsites > 0 && <p className="text-[9px] text-amber-300/80">{unknownWebsites} website(s) have a status that is not recognized as online or down.</p>}
-                      <p className="text-[9px] text-slate-600">These saved labels are separate from live HTTP checks in Operations. Daily checks begin after CRON_SECRET is configured in Vercel.</p>
+                      {unknownWebsites > 0 && <p className="text-[9px] text-amber-300/80">{unknownWebsites} website(s) have not been checked yet.</p>}
+                      <p className="text-[9px] text-slate-600">Live status comes from the latest HTTP check. Enable scheduled monitoring in each website&apos;s settings for automatic checks.</p>
                     </div>
                   )}
                 </section>

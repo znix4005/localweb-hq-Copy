@@ -85,7 +85,7 @@ async function DashboardGate({
   const [websitesResult, projectsResult, activityResult] = await Promise.all([
     supabase
       .from("websites")
-      .select("id, name, domain, status, hosting_provider, repository_url, deployment_url, customer_id")
+      .select("id, name, domain, status, hosting_provider, repository_url, deployment_url, customer_id, monitor_enabled, last_check_at, last_status_code, last_response_ms, last_error")
       .eq("organization_id", membership.organization_id)
       .order("created_at", { ascending: false }),
     supabase
@@ -110,6 +110,11 @@ async function DashboardGate({
     repository_url: site.repository_url || "",
     deployment_url: site.deployment_url || "",
     customer_id: site.customer_id,
+    monitor_enabled: site.monitor_enabled ?? false,
+    last_check_at: site.last_check_at,
+    last_status_code: site.last_status_code,
+    last_response_ms: site.last_response_ms,
+    last_error: site.last_error || "",
   }));
 
   const projects = (projectsResult.data ?? []).map((project) => ({
