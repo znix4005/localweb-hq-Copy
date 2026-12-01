@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     ({error}=await c.supabase.from("change_requests").update({status:b.status,internal_notes:str("internalNotes",4000)||null,reviewed_by:uid,reviewed_at:new Date().toISOString(),completed_at:b.status==="completed"?new Date().toISOString():null}).eq("id",b.id).eq("organization_id",org));
   } else if(b.action==="approval.create") {
     if(!str("title",180)) return NextResponse.json({error:"Enter an approval title."},{status:400});
-    ({error}=await c.supabase.from("approval_requests").insert({organization_id:org,request_type:allowed(b.requestType,["ai_file_change","publish","deployment","other"])?b.requestType:"other",title:str("title",180),description:str("description",3000)||null,payload:b.payload&&typeof b.payload==="object"?b.payload:{},requested_by:uid}));
+    ({error}=await c.supabase.from("approval_requests").insert({organization_id:org,request_type:allowed(b.requestType,["publish","deployment","other"])?b.requestType:"other",title:str("title",180),description:str("description",3000)||null,payload:b.payload&&typeof b.payload==="object"?b.payload:{},requested_by:uid}));
   } else if(b.action==="approval.decide") {
     if(c.membership.role!=="owner"||!isUuid(b.id)||!allowed(b.status,["approved","rejected"])) return NextResponse.json({error:"Only the owner can decide approvals."},{status:403});
     ({error}=await c.supabase.from("approval_requests").update({status:b.status,decided_by:uid,decided_at:new Date().toISOString()}).eq("id",b.id).eq("organization_id",org).eq("status","pending"));

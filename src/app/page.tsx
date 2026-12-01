@@ -21,7 +21,7 @@ async function DashboardGate({
   searchParams: Promise<{ error?: string; tab?: string }>;
 }) {
   const params = await searchParams;
-  const allowedTabs = ["Dashboard", "Websites", "Businesses", "Projects", "AI Assistant", "Operations", "Users", "Import CSV"];
+  const allowedTabs = ["Dashboard", "Websites", "Businesses", "Projects", "Operations", "Users", "Import CSV"];
   const initialPage = allowedTabs.includes(params.tab || "") ? params.tab! : "Dashboard";
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();

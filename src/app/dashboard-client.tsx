@@ -6,7 +6,6 @@ import { createCustomer as createBusiness, deleteCustomer as deleteBusiness, upd
 import UsersPanel from "@/app/users-panel";
 import WebsitesPanel from "@/app/websites-panel";
 import ProjectsPanel from "@/app/projects-panel";
-import AIAssistant from "@/app/ai-assistant";
 import OperationsPanel from "@/app/operations-panel";
 import ImportCsvPanel from "@/app/import-csv-panel";
 
@@ -48,7 +47,6 @@ const navigation = [
   { name: "Businesses", icon: "♙" },
   { name: "Websites", icon: "▣" },
   { name: "Projects", icon: "⇄" },
-  { name: "AI Assistant", icon: "✳" },
   { name: "Operations", icon: "⚙" },
   { name: "Users", icon: "♙" },
 ];
@@ -61,15 +59,6 @@ type ActivityItem = {
   amount: string;
   positive: boolean;
 };
-
-const traffic = [
-  { label: "Mon", value: 88 },
-  { label: "Tue", value: 65 },
-  { label: "Wed", value: 47 },
-  { label: "Thu", value: 34 },
-  { label: "Fri", value: 23 },
-  { label: "Sat", value: 15 },
-];
 
 export default function DashboardClient({
   userEmail,
@@ -103,21 +92,28 @@ export default function DashboardClient({
   const activity = initialActivity;
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [systemStatus, setSystemStatus] = useState({ application: "checking", database: "checking", ollama: "checking" });
+  const [systemStatus, setSystemStatus] = useState({ application: "checking", database: "checking" });
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/health", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (active && response.ok) {
+          setSystemStatus({ application: data.application || "online", database: data.database || "unknown" });
+        } else if (active) {
+          setSystemStatus({ application: "online", database: "error" });
+        }
+      })
+      .catch(() => {
+        if (active) setSystemStatus({ application: "error", database: "unknown" });
+      });
+    return () => { active = false; };
+  }, []);
   const downWebsites = websites.filter((site) => /down|offline|error|failed|issue/i.test(site.status));
   const healthyWebsites = websites.filter((site) => /online|active|live|published|healthy/i.test(site.status));
   const unknownWebsites = websites.length - downWebsites.length - healthyWebsites.length;
   const pendingProjects = projects.filter((project) => /pending|in progress|review|blocked/i.test(project.status));
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/health", { cache: "no-store" }).then(async (response) => {
-      const data = await response.json();
-      if (active && response.ok) setSystemStatus(data);
-      else if (active) setSystemStatus({ application: "online", database: "error", ollama: "offline" });
-    }).catch(() => { if (active) setSystemStatus({ application: "error", database: "unknown", ollama: "offline" }); });
-    return () => { active = false; };
-  }, []);
 
   const filteredCustomers = useMemo(
     () =>
@@ -223,9 +219,7 @@ export default function DashboardClient({
             </div>
           )}
 
-          {activePage === "AI Assistant" ? (
-            <AIAssistant />
-          ) : activePage === "Operations" ? (
+          {activePage === "Operations" ? (
             <OperationsPanel />
           ) : activePage === "Dashboard" ? (
             <div className="grid min-h-[calc(100%-76px)] grid-cols-1 xl:grid-cols-[minmax(0,1.65fr)_minmax(270px,0.9fr)]">
@@ -292,7 +286,7 @@ export default function DashboardClient({
                     </div>
                     <button onClick={() => setActivePage("Operations")} className="rounded-lg border border-[#25b99b]/30 px-3 py-2 text-[10px] text-[#7ce2c9] hover:bg-[#25b99b]/10">Open Operations →</button>
                   </div>
-                  <p className="mt-4 text-xs text-slate-400">Manage incoming website changes, assign work, review AI proposals, and track billing records from one place.</p>
+                  <p className="mt-4 text-xs text-slate-400">Manage incoming website changes, assign work, review approvals, and track billing records from one place.</p>
                 </section>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
@@ -310,102 +304,6 @@ export default function DashboardClient({
                     Development mode
                   </span>
                 </div>
-
-                {/* PERFORMANCE CHART */}
-                <section className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4 shadow-lg sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-sm font-semibold">Platform Performance</h3>
-                      <p className="mt-1 text-[10px] text-slate-500">
-                        Website visits and activity overview
-                      </p>
-                    </div>
-                    <span className="rounded-md bg-[#222a34] px-3 py-2 text-[10px] text-slate-400">
-                      Last 7 days⌄
-                    </span>
-                  </div>
-
-                  <div className="mt-5 flex items-center gap-4 text-[10px] text-slate-400">
-                    <span className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-[#25b99b]" />
-                      Website visits
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-[#d58b79]" />
-                      New customers
-                    </span>
-                  </div>
-
-                  <div className="mt-4 overflow-hidden">
-                    <svg viewBox="0 0 600 230" className="w-full" role="img" aria-label="Illustrative platform performance chart">
-                      {[35, 80, 125, 170, 210].map((y) => (
-                        <g key={y}>
-                          <line x1="42" y1={y} x2="585" y2={y} stroke="#ffffff" strokeOpacity=".07" strokeDasharray="3 5" />
-                        </g>
-                      ))}
-                      <g fill="#647080" fontSize="10">
-                        <text x="5" y="38">100</text>
-                        <text x="12" y="83">75</text>
-                        <text x="12" y="128">50</text>
-                        <text x="12" y="173">25</text>
-                        <text x="18" y="213">0</text>
-                      </g>
-                      <path d="M45 65 L135 98 L225 98 L315 145 L405 176 L495 115 L575 151" fill="none" stroke="#25b99b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M45 128 L135 160 L225 124 L315 150 L405 181 L495 166 L575 158" fill="none" stroke="#d58b79" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M45 65 L135 98 L225 98 L315 145 L405 176 L495 115 L575 151 L575 210 L45 210Z" fill="#25b99b" opacity=".055" />
-                      {[ [45,65],[135,98],[225,98],[315,145],[405,176],[495,115],[575,151] ].map(([x,y]) => (
-                        <circle key={`${x}-${y}`} cx={x} cy={y} r="4" fill="#25b99b" stroke="#191f28" strokeWidth="2" />
-                      ))}
-                      {[ [45,128],[135,160],[225,124],[315,150],[405,181],[495,166],[575,158] ].map(([x,y]) => (
-                        <circle key={`${x}-${y}`} cx={x} cy={y} r="3.5" fill="#d58b79" stroke="#191f28" strokeWidth="2" />
-                      ))}
-                      <g fill="#778291" fontSize="10" textAnchor="middle">
-                        <text x="45" y="227">Mon</text>
-                        <text x="135" y="227">Tue</text>
-                        <text x="225" y="227">Wed</text>
-                        <text x="315" y="227">Thu</text>
-                        <text x="405" y="227">Fri</text>
-                        <text x="495" y="227">Sat</text>
-                        <text x="575" y="227">Sun</text>
-                      </g>
-                    </svg>
-                  </div>
-                  <p className="mt-2 text-[9px] text-slate-600">
-                    Illustrative chart — live analytics will be connected later.
-                  </p>
-                </section>
-
-                {/* TRAFFIC CHART */}
-                <section className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4 shadow-lg sm:p-5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-sm font-semibold">Website Activity</h3>
-                      <p className="mt-1 text-[10px] text-slate-500">
-                        Weekly activity distribution
-                      </p>
-                    </div>
-                    <span className="rounded-md bg-[#222a34] px-3 py-2 text-[10px] text-slate-400">
-                      This week⌄
-                    </span>
-                  </div>
-
-                  <div className="mt-6 flex h-[190px] items-end justify-around gap-3 border-b border-white/[0.07] px-2">
-                    {traffic.map((item) => (
-                      <div key={item.label} className="flex h-full flex-1 flex-col items-center justify-end gap-3">
-                        <div className="flex h-full w-full items-end justify-center">
-                          <div
-                            className="w-full max-w-[42px] rounded-t-sm bg-[#25b99b] opacity-90 transition hover:opacity-100"
-                            style={{ height: `${item.value}%` }}
-                          />
-                        </div>
-                        <span className="pb-2 text-[10px] text-slate-500">{item.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="mt-3 text-[9px] text-slate-600">
-                    Sample visualization — actual website metrics are not connected yet.
-                  </p>
-                </section>
 
                 {/* SUMMARY */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -470,7 +368,7 @@ export default function DashboardClient({
                   <p className="text-[10px] font-semibold text-slate-300">
                     LocalWeb HQ System
                   </p>
-                  {([["Application", systemStatus.application], ["Database", systemStatus.database], ["Local AI", systemStatus.ollama]] as const).map(([label, status]) => (
+                  {([["Application", systemStatus.application], ["Database", systemStatus.database]] as const).map(([label, status]) => (
                     <div key={label} className="mt-3 flex items-center justify-between">
                       <span className="text-[10px] text-slate-500">{label}</span>
                       <span className={`flex items-center gap-2 text-[9px] ${status === "online" ? "text-[#25b99b]" : status === "checking" ? "text-slate-400" : "text-amber-300"}`}>
