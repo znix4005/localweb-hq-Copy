@@ -8,6 +8,7 @@ import ImportCsvPanel from "@/app/import-csv-panel";
 import ProspectsPanel from "@/app/prospects-panel";
 import WebsiteServicesPanel from "@/app/website-services-panel";
 import PaymentsPanel from "@/app/payments-panel";
+import CustomerPortalAccess from "@/app/customer-portal-access";
 
 type Customer = {
   id: string;
@@ -431,6 +432,7 @@ export default function DashboardClient({
                                   <button className="rounded bg-[#25b99b] px-3 py-2 text-[10px] font-semibold text-[#07130f]">Save changes</button>
                                 </form>
                               </details>}
+                              {isOwner && <CustomerPortalAccess customerId={customer.id} email={customer.email} />}
                               {canManage && <form action={deleteBusiness}>
                                 <input type="hidden" name="returnTo" value="Businesses" />
                                 <input type="hidden" name="customerId" value={customer.id} />
