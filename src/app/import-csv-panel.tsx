@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 type BusinessRow = { business_name: string; contact_name: string; email: string; phone: string; website: string; address: string; industry: string; lead_source: string; notes: string };
 const headers = ["business_name", "contact_name", "email", "phone", "website", "address", "industry", "lead_source", "notes"];
@@ -29,6 +29,11 @@ export default function ImportCsvPanel({ canManage }: { canManage: boolean }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  function clearSelection() {
+    setRows([]); setFileName(""); setError(""); setMessage("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
   const invalid = useMemo(() => rows.flatMap((r, i) => {
     const issues = [];
     if (!r.business_name.trim()) issues.push("business name required");
@@ -67,7 +72,7 @@ export default function ImportCsvPanel({ canManage }: { canManage: boolean }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Import failed.");
       setMessage(`Imported ${result.imported} prospects successfully.`);
-      setRows([]); setFileName("");
+      clearSelection();
       window.location.reload();
     } catch (e) { setError(e instanceof Error ? e.message : "Import failed."); }
     finally { setLoading(false); }
@@ -78,10 +83,10 @@ export default function ImportCsvPanel({ canManage }: { canManage: boolean }) {
     {!canManage ? <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-5 text-sm text-amber-200">Only owners and admins can import businesses.</p> : <>
       <section className="rounded-xl border border-white/[0.07] bg-[#191f28] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-semibold">1. Select your CSV file</h3><p className="mt-1 text-[10px] text-slate-500">Maximum 2 MB · 500 rows per import</p></div><a href="/business-import-template.csv" download className="rounded-lg border border-[#25b99b]/30 px-4 py-3 text-xs text-[#7ce2c9]">↓ Download template</a></div>
-        <label className="mt-5 flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-white/15 bg-[#10151c] px-5 py-10 text-center"><span className="text-3xl text-[#25b99b]">⇧</span><span className="mt-3 text-sm font-semibold">{fileName || "Click to choose a CSV file"}</span><span className="mt-1 text-[10px] text-slate-500">.csv files only</span><input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => selectFile(e.target.files?.[0])}/></label>
+        <label className="mt-5 flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-white/15 bg-[#10151c] px-5 py-10 text-center"><span className="text-3xl text-[#25b99b]">⇧</span><span className="mt-3 text-sm font-semibold">{fileName || "Click to choose a CSV file"}</span><span className="mt-1 text-[10px] text-slate-500">.csv files only</span><input ref={fileInputRef} type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => selectFile(e.target.files?.[0])}/></label>
       </section>
       {rows.length > 0 && <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#191f28]">
-        <div className="flex flex-wrap justify-between gap-3 border-b border-white/[0.07] p-5"><div><h3 className="text-sm font-semibold">2. Review import</h3><p className="mt-1 text-[10px] text-slate-500">{rows.length} rows · {fileName}</p></div><span className={invalid.length ? "text-xs text-red-300" : "text-xs text-[#7ce2c9]"}>{invalid.length ? `${invalid.length} invalid rows` : "All rows valid"}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] p-5"><div><h3 className="text-sm font-semibold">2. Review import</h3><p className="mt-1 text-[10px] text-slate-500">{rows.length} rows · {fileName}</p></div><div className="flex items-center gap-3"><span className={invalid.length ? "text-xs text-red-300" : "text-xs text-[#7ce2c9]"}>{invalid.length ? `${invalid.length} invalid rows` : "All rows valid"}</span><button type="button" onClick={clearSelection} disabled={loading} className="rounded-lg border border-red-400/30 px-3 py-2 text-xs font-medium text-red-300 transition hover:bg-red-400/10 disabled:opacity-40">Clear selection</button></div></div>
         <div className="max-h-[420px] overflow-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="sticky top-0 bg-[#202833] text-[9px] uppercase text-slate-400"><tr>{["Business","Contact","Email","Phone","Website","Address","Industry","Lead source","Notes"].map((h)=><th key={h} className="p-3">{h}</th>)}</tr></thead><tbody>{rows.slice(0,100).map((r,i)=><tr key={i} className="border-t border-white/[0.06]"><td className="p-3">{r.business_name || <span className="text-red-300">Missing</span>}</td><td className="p-3">{r.contact_name || "—"}</td><td className="p-3">{r.email || "—"}</td><td className="p-3">{r.phone || "—"}</td><td className="p-3">{r.website || "—"}</td><td className="p-3">{r.address || "—"}</td><td className="p-3">{r.industry || "—"}</td><td className="p-3">{r.lead_source || "—"}</td><td className="p-3">{r.notes || "—"}</td></tr>)}</tbody></table></div>
         {rows.length > 100 && <p className="p-3 text-[10px] text-slate-500">Previewing first 100 rows; all rows will be imported.</p>}
         {invalid.length > 0 && <div className="space-y-1 p-4 text-xs text-red-300">{invalid.map((v)=><p key={v.line}>Row {v.line}: {v.issues.join(", ")}</p>)}</div>}
