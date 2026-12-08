@@ -56,6 +56,7 @@ export default function ImportCsvPanel({ canManage }: { canManage: boolean }) {
       if (actual.length !== headers.length || headers.some((h, i) => actual[i] !== h))
         throw new Error("Headers must be exactly: " + headers.join(", "));
       if (parsed.length > 501) throw new Error("Maximum 500 prospects per import.");
+      if (parsed.slice(1).some((row) => row.length > headers.length)) throw new Error("Each row must contain exactly the nine supported columns. Check for extra commas or columns.");
       setRows(parsed.slice(1).map((v) => ({
         business_name: v[0]?.trim() || "", contact_name: v[1]?.trim() || "", email: v[2]?.trim() || "",
         phone: v[3]?.trim() || "", website: v[4]?.trim() || "", address: v[5]?.trim() || "", industry: v[6]?.trim() || "", lead_source: v[7]?.trim() || "", notes: v[8]?.trim() || "",
@@ -120,7 +121,7 @@ export default function ImportCsvPanel({ canManage }: { canManage: boolean }) {
       <h3 className="text-sm font-semibold">How to prepare your spreadsheet</h3>
       <ol className="mt-4 list-decimal space-y-3 pl-5 text-xs leading-5 text-slate-400">
         <li>Open Google Sheets or Microsoft Excel and create a blank spreadsheet.</li>
-        <li>Copy the six column headers above into cells A1 through F1, in the same order. Do not rename, remove, or rearrange them.</li>
+        <li>Copy all nine column headers above into cells A1 through I1, in the same order. Do not rename, remove, or rearrange them.</li>
         <li>Starting on row 2, enter one business per row. Put each value under its matching column.</li>
         <li>Only the business name is required. Contact name, email, phone, and notes may be left blank.</li>
         <li>Every imported row is saved as a new prospect. You can update its stage later from the Prospects page.</li>

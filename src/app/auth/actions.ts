@@ -74,7 +74,7 @@ export async function createOrganization(formData: FormData) {
 }
 
 function workspacePath(formData: FormData) {
-  const allowed = ["Dashboard", "Businesses", "Prospects", "Users", "Import CSV"];
+  const allowed = ["Dashboard", "Businesses", "Prospects", "Website Services", "Payments", "Users", "Import CSV"];
   const requested = String(formData.get("returnTo") || "Dashboard");
   const tab = allowed.includes(requested) ? requested : "Dashboard";
   return `/?tab=${encodeURIComponent(tab)}`;
@@ -86,7 +86,7 @@ export async function createCustomer(formData: FormData) {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const phone = String(formData.get("phone") || "").trim();
 
-  if (!contactName || !businessName || !email || contactName.length > 160 || businessName.length > 160) {
+  if (!contactName || !businessName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || contactName.length > 160 || businessName.length > 160) {
     redirect("/?error=Please%20enter%20valid%20customer%20details");
   }
 
@@ -96,12 +96,13 @@ export async function createCustomer(formData: FormData) {
 
   const { data: membership } = await supabase
     .from("organization_memberships")
-    .select("organization_id")
+    .select("organization_id,role")
     .eq("user_id", user.id)
     .limit(1)
     .maybeSingle();
 
   if (!membership) redirect("/onboarding");
+  if (!["owner", "admin"].includes(membership.role)) redirect("/?tab=Businesses&error=Permission%20denied");
 
   const { data: customer, error } = await supabase
     .from("customers")
@@ -142,7 +143,7 @@ export async function updateCustomer(formData: FormData) {
   const status = String(formData.get("status") || "active");
   const notes = String(formData.get("notes") || "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(id) || !contactName || !businessName ||
-      contactName.length > 160 || businessName.length > 160 || email.length > 254 ||
+      contactName.length > 160 || businessName.length > 160 || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
       phone.length > 40 || notes.length > 4000 || !["active","inactive","prospect"].includes(status)) {
     redirect("/?tab=Businesses&error=Please%20enter%20valid%20business%20details");
   }
@@ -177,12 +178,13 @@ export async function deleteCustomer(formData: FormData) {
 
   const { data: membership } = await supabase
     .from("organization_memberships")
-    .select("organization_id")
+    .select("organization_id,role")
     .eq("user_id", user.id)
     .limit(1)
     .maybeSingle();
 
   if (!membership) redirect("/onboarding");
+  if (!["owner", "admin"].includes(membership.role)) redirect("/?tab=Businesses&error=Permission%20denied");
 
   const { error } = await supabase
     .from("customers")
