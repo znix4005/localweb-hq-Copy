@@ -63,7 +63,7 @@ async function LoginContent({ searchParams }: {
                 className="w-full bg-[#090d12] border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-teal-400" />
               <button type="submit" className="w-full bg-teal-500 hover:bg-teal-400 text-[#071014] font-semibold rounded-lg py-3 text-sm">Sign in to Customer Portal</button>
             </form>
-            <p className="mt-3 text-center text-[10px] leading-5 text-gray-500">New here? Ask your website provider to send you a portal invitation by email.</p>
+            <p className="mt-3 text-center text-[10px] leading-5 text-gray-500">Need access? Contact your website provider for your login credentials.</p>
           </details>
           <p className="text-center text-gray-500 text-xs mt-5">Staff accounts are created by the workspace owner.</p>
         </div>

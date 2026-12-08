@@ -35,7 +35,7 @@ async function PortalContent({ searchParams }: {
       <section className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111820] p-7">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#25b99b]">One-time setup</p>
         <h1 className="mt-3 text-2xl font-semibold">Create your portal password</h1>
-        <p className="mt-2 text-xs leading-5 text-slate-400">Choose a password so you can return anytime to view your website and pay invoices.</p>
+        <p className="mt-2 text-xs leading-5 text-slate-400">If you received an earlier portal invitation, finish setting up your password here. For new access or a reset, contact your website provider.</p>
         {params.password === "invalid" && <p className="mt-4 rounded-lg bg-red-500/10 p-3 text-xs text-red-300">Passwords must match and be at least 10 characters.</p>}
         {params.password === "failed" && <p className="mt-4 rounded-lg bg-red-500/10 p-3 text-xs text-red-300">We could not save that password. Please try again.</p>}
         <form action={setCustomerPortalPassword} className="mt-5 space-y-3">

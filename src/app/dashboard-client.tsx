@@ -188,7 +188,7 @@ export default function DashboardClient({
             <div className="flex items-center gap-3">
               <div className="hidden items-center gap-2 rounded-full border border-white/[0.07] px-3 py-2 sm:flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#25b99b]" />
-                <span className="text-[10px] text-slate-400">Local environment</span>
+                <span className="text-[10px] text-slate-400">Workspace connected</span>
               </div>
               <div title={userEmail} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#25b99b]/30 bg-[#25b99b]/10 text-xs font-bold text-[#25b99b]">
                 {userEmail.charAt(0).toUpperCase()}
@@ -248,9 +248,7 @@ export default function DashboardClient({
                       Platform updates and events
                     </p>
                   </div>
-                  <button className="rounded-md bg-[#202833] px-3 py-2 text-[10px] text-slate-400">
-                    All activity⌄
-                  </button>
+                  <span className="text-[10px] text-slate-500">Latest 8 events</span>
                 </div>
 
                 <div className="space-y-6 p-5">
@@ -302,49 +300,6 @@ export default function DashboardClient({
             </div>
           ) : activePage === "Import CSV" ? (
             <ImportCsvPanel canManage={canManage} />
-          ) : activePage === "Import CSV - Legacy" ? (
-            <div className="space-y-6 p-5 sm:p-8">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#25b99b]">Workspace tools</p>
-                <h2 className="mt-2 text-2xl font-semibold">Import businesses from CSV</h2>
-                <p className="mt-2 max-w-2xl text-xs leading-6 text-slate-400">Prepare your spreadsheet in Google Sheets or Excel using the exact column headers below. Download the starter file, fill in one business per row, and keep the first row as the header.</p>
-              </div>
-              <section className="rounded-xl border border-white/[0.07] bg-[#191f28] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div><h3 className="text-sm font-semibold">Business CSV template</h3><p className="mt-1 text-[10px] text-slate-500">A blank spreadsheet with the required column names.</p></div>
-                  <a href="/business-import-template.csv" download className="rounded-lg bg-[#25b99b] px-4 py-3 text-xs font-semibold text-[#07130f] hover:bg-[#39d0af]">↓ Download CSV template</a>
-                </div>
-                <div className="mt-5 overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-left text-xs">
-                    <thead className="text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="p-3">Column header</th><th className="p-3">What to enter</th><th className="p-3">Required?</th></tr></thead>
-                    <tbody className="text-slate-300">
-                      {[
-                        ["business_name","Business or company name","Yes"],
-                        ["contact_name","Main contact person","Yes"],
-                        ["email","Contact email address","No"],
-                        ["phone","Contact phone number","No"],
-                        ["status","active, prospect, or inactive","No — defaults to prospect"],
-                        ["notes","Internal notes about the business","No"],
-                      ].map(([field,description,required]) => <tr key={field} className="border-t border-white/[0.06]"><td className="p-3 font-mono text-[#7ce2c9]">{field}</td><td className="p-3">{description}</td><td className="p-3">{required}</td></tr>)}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-              <section className="rounded-xl border border-white/[0.07] bg-[#191f28] p-5">
-                <h3 className="text-sm font-semibold">Example spreadsheet row</h3>
-                <div className="mt-3 overflow-x-auto rounded-lg bg-[#10151c] p-3">
-                  <code className="whitespace-nowrap text-[10px] text-[#7ce2c9]">business_name,contact_name,email,phone,status,notes</code>
-                  <p className="mt-3 whitespace-nowrap text-[10px] text-slate-300">Example Cafe,Jamie Smith,jamie@example.com,(270) 555-0100,prospect,Interested in a new website</p>
-                </div>
-                <ul className="mt-4 list-disc space-y-2 pl-5 text-[11px] leading-5 text-slate-400">
-                  <li>Use one row per business. Do not rename or remove the header row.</li>
-                  <li>Save or download the spreadsheet as a comma-separated values (.csv) file.</li>
-                  <li>Use status values <span className="text-slate-200">active</span>, <span className="text-slate-200">prospect</span>, or <span className="text-slate-200">inactive</span>.</li>
-                  <li>Leave unknown details blank. Do not put multiple businesses in one row.</li>
-                </ul>
-              </section>
-              <p className="text-[10px] text-amber-300">CSV upload and database importing will be connected next. This page currently provides the approved spreadsheet format and downloadable template.</p>
-            </div>
           ) : activePage === "Prospects" ? (
             <ProspectsPanel prospects={initialProspects} canManage={canManage} />
           ) : activePage === "Website Services" ? (

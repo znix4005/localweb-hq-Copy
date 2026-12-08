@@ -86,7 +86,7 @@ export default function WebsiteServicesPanel({ records, businesses, canManage }:
       <form action={createWebsiteService} className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <label><span className={label}>Business *</span><select name="customerId" required className={field} defaultValue=""><option value="" disabled>Select a business</option>{businesses.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
         <label><span className={label}>Domain</span><input name="domain" placeholder="example.com" className={field}/></label>
-        <label><span className={label}>Hosting provider</span><input name="hostingProvider" placeholder="Customer's hosting company" className={field}/></label>
+        <label><span className={label}>Hosting provider</span><input name="hostingProvider" placeholder="Customer&apos;s hosting company" className={field}/></label>
         <label><span className={label}>Domain registrar</span><input name="domainRegistrar" placeholder="Where domain is registered" className={field}/></label>
         <label><span className={label}>Work status</span><select name="stage" className={field} defaultValue="awaiting_customer">{stages.map(s=><option key={s} value={s}>{stageLabels[s]}</option>)}</select></label>
         <label><span className={label}>Stripe payment status</span><select name="paymentStatus" className={field} defaultValue="not_sent">{payments.map(s=><option key={s} value={s}>{paymentLabels[s]}</option>)}</select></label>
@@ -97,13 +97,13 @@ export default function WebsiteServicesPanel({ records, businesses, canManage }:
         <label><span className={label}>Domain renewal date</span><input name="domainRenewalDate" type="date" className={field}/></label>
         <label><span className={label}>Maintenance due date</span><input name="maintenanceDue" type="date" className={field}/></label>
         <label className="flex items-center gap-2 self-end pb-2 text-xs text-slate-300"><input name="maintenanceEnabled" type="checkbox" className="accent-[#25b99b]"/> Customer has maintenance plan</label>
-        <label className="sm:col-span-2 xl:col-span-3"><span className={label}>Notes / what you're waiting on</span><textarea name="notes" rows={3} maxLength={4000} placeholder="Waiting for logo, photos, hosting access, customer approval..." className={field}/></label>
+        <label className="sm:col-span-2 xl:col-span-3"><span className={label}>Notes / what you&apos;re waiting on</span><textarea name="notes" rows={3} maxLength={4000} placeholder="Waiting for logo, photos, hosting access, customer approval..." className={field}/></label>
         <div className="sm:col-span-2 xl:col-span-3"><button className="rounded-lg bg-[#25b99b] px-5 py-3 text-xs font-semibold text-[#07130f]">Save website order</button></div>
       </form>
     </details>}
 
     <div className="space-y-3">
-      {records.length === 0 ? <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-10 text-center"><p className="text-sm font-medium">No website orders yet</p><p className="mt-2 text-xs text-slate-500">Add a business's first website order above to start tracking it.</p></div> :
+      {records.length === 0 ? <div className="rounded-xl border border-white/[0.06] bg-[#191f28] p-10 text-center"><p className="text-sm font-medium">No website orders yet</p><p className="mt-2 text-xs text-slate-500">Add the first website order above to start tracking it.</p></div> :
       records.map(r=><article key={r.id} className="rounded-xl border border-white/[0.07] bg-[#191f28] p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h3 className="text-sm font-semibold">{r.business_name}</h3><p className="mt-1 text-[10px] text-slate-500">{r.contact_name}{r.email ? " · "+r.email : ""}</p>

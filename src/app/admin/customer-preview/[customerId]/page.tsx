@@ -29,7 +29,7 @@ export default async function CustomerPortalPreviewPage({ params }: { params: Pr
   ]);
 
   if (!business) return <main className="min-h-screen bg-[#090d12] p-8 text-white">
-    <h1 className="text-xl font-semibold">We couldn't load this customer preview.</h1>
+    <h1 className="text-xl font-semibold">We couldn&apos;t load this customer preview.</h1>
     <p className="mt-2 text-sm text-slate-400">{businessError?.message || "The business may have been removed or may not belong to your organization."}</p>
     <Link href="/?tab=Businesses" className="mt-5 inline-block text-sm text-[#25b99b] underline">Back to businesses</Link>
   </main>;
