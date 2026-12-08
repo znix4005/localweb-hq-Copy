@@ -29,7 +29,7 @@ export default function CustomerPortalAccess({ customerId, email }: { customerId
   return <div className="mt-3 min-w-[210px] space-y-2">
     <p className="text-[10px] font-semibold text-slate-300">Customer portal login</p>
     <p className="text-[9px] text-slate-500">{email || "Add a contact email first."}</p>
-    <input type="text" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} minLength={password ? 10 : undefined} maxLength={72} placeholder="Set password (optional; 10+ characters)" className="w-full rounded-md border border-white/10 bg-[#10151c] px-3 py-2 text-[10px] text-white placeholder:text-slate-600" />
+    <input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} minLength={password ? 10 : undefined} maxLength={72} placeholder="Set password (optional; 10+ characters)" className="w-full rounded-md border border-white/10 bg-[#10151c] px-3 py-2 text-[10px] text-white placeholder:text-slate-600" />
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={busy || !email} onClick={() => void run("create")}
         className="rounded-md border border-[#25b99b]/30 px-3 py-2 text-[10px] text-[#7ce2c9] disabled:opacity-40">

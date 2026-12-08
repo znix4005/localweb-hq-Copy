@@ -80,25 +80,10 @@ export async function POST(request: NextRequest) {
     const { error } = await context.admin.auth.admin.updateUserById(existing.user_id, { password, email: customer.email.trim().toLowerCase(), email_confirm: true, ban_duration: "none" });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     await context.admin.from("customer_portal_accounts")
-      .update({ active: true, password_set: true, updated_at: new Date().toISOString() }).eq("id", existing.id);
-    return NextResponse.json({ ok: true, email: customer.email, password, action: "reset" });
+      .update({ active: true, password_set: true, email: customer.email.trim().toLowerCase(), updated_at: new Date().toISOString() }).eq("id", existing.id);
+    return NextResponse.json({ ok: true, email: customer.email.trim().toLowerCase(), password, action: "reset" });
   }
 
-  if (body.action === "disable") {
-    const { error } = await context.admin.from("customer_portal_accounts")
-      .update({ active: false, updated_at: new Date().toISOString() }).eq("id", existing.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    await context.admin.auth.admin.updateUserById(existing.user_id, { ban_duration: "876000h" });
-    return NextResponse.json({ ok: true, action: "disabled" });
-  }
-
-  if (body.action === "enable") {
-    const { error } = await context.admin.from("customer_portal_accounts")
-      .update({ active: true, updated_at: new Date().toISOString() }).eq("id", existing.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    await context.admin.auth.admin.updateUserById(existing.user_id, { ban_duration: "none" });
-    return NextResponse.json({ ok: true, action: "enabled" });
-  }
 
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });
 }
