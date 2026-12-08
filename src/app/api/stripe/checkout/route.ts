@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     if (!service) return NextResponse.json({ error: "Website service not found." }, { status: 404 });
     const { data: business } = await supabase.from("customers").select("name,email")
       .eq("id", service.customer_id).eq("organization_id", membership.organization_id).maybeSingle();
-    const stripe = getStripe();
+    const stripe = await getStripe();
     const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://localweb-hq.vercel.app";
     const metadata = {
       organization_id: membership.organization_id,

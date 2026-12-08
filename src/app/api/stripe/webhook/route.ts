@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { getStripe } from "@/lib/stripe";
+import { getStripe, getStripeWebhookSecret } from "@/lib/stripe";
 
 function adminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -15,11 +15,12 @@ function idOf(value: string | { id: string } | null | undefined) {
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secret = await getStripeWebhookSecret();
   if (!signature || !secret) return NextResponse.json({ error: "Webhook is not configured." }, { status: 400 });
   let event: Stripe.Event;
   try {
-    event = getStripe().webhooks.constructEvent(await request.text(), signature, secret);
+    const stripe = await getStripe();
+    event = stripe.webhooks.constructEvent(await request.text(), signature, secret);
   } catch (error) {
     console.error("Stripe webhook signature verification failed:", error);
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 });

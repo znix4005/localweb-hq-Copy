@@ -1,6 +1,5 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -20,6 +19,14 @@ export async function login(formData: FormData) {
     redirect(`/login?error=${encodeURIComponent("Email or password is incorrect.")}`);
   }
 
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: ownerMembership } = user ? await supabase.from("organization_memberships")
+    .select("organization_id").eq("user_id", user.id).eq("role", "owner").maybeSingle() : { data: null };
+  if (!ownerMembership) {
+    await supabase.auth.signOut();
+    redirect("/login?error=This%20sign-in%20is%20for%20the%20workspace%20owner%20only.");
+  }
+
   redirect("/");
 }
 
@@ -29,52 +36,13 @@ export async function signup(_formData: FormData) {
   redirect("/login?error=Account%20creation%20is%20disabled.%20Contact%20the%20workspace%20owner.");
 }
 
-export async function createOrganization(formData: FormData) {
-  const name = String(formData.get("organizationName") || "").trim();
-
-  if (name.length < 2 || name.length > 120) {
-    redirect("/onboarding?error=Organization%20name%20must%20be%202%20to%20120%20characters");
-  }
-
-  const supabase = await createClient();
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-
-  if (userError || !user) redirect("/login");
-
-  const { data: existingMembership } = await supabase
-    .from("organization_memberships")
-    .select("organization_id")
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle();
-
-  if (existingMembership) redirect("/");
-
-  const baseSlug = name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 48) || "workspace";
-
-  const slug = `${baseSlug}-${randomUUID().slice(0, 6)}`;
-
-  const { error } = await supabase.from("organizations").insert({
-    name,
-    slug,
-    created_by: user.id,
-  });
-
-  if (error) {
-    redirect(`/onboarding?error=${encodeURIComponent("We couldn't create your workspace. Please try again.")}`);
-  }
-
-  redirect("/");
+export async function createOrganization(_formData: FormData) {
+  void _formData;
+  redirect("/login?error=Workspace%20creation%20is%20disabled.%20Contact%20the%20workspace%20owner.");
 }
 
 function workspacePath(formData: FormData) {
-  const allowed = ["Dashboard", "Businesses", "Prospects", "Website Services", "Payments", "Users", "Import CSV"];
+  const allowed = ["Dashboard", "Businesses", "Prospects", "Website Services", "Payments", "Settings", "Import CSV"];
   const requested = String(formData.get("returnTo") || "Dashboard");
   const tab = allowed.includes(requested) ? requested : "Dashboard";
   return `/?tab=${encodeURIComponent(tab)}`;

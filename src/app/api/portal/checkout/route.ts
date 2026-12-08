@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   if (dueCents <= 0) return NextResponse.json({ error: "This website service is already paid in full." }, { status: 409 });
 
   try {
-    const stripe = getStripe();
+    const stripe = await getStripe();
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       customer_email: portal.email,

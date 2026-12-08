@@ -13,17 +13,17 @@ type Subscription = {
 const money = (amount:number,currency:string) => new Intl.NumberFormat("en-US",{style:"currency",currency:(currency||"usd").toUpperCase()}).format(amount/100);
 const label = (s:string) => s.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 
-export default function PaymentsPanel({payments,subscriptions,connected}:{payments:Payment[];subscriptions:Subscription[];connected:boolean}) {
+export default function PaymentsPanel({payments,subscriptions,connected,onOpenSettings}:{payments:Payment[];subscriptions:Subscription[];connected:boolean;onOpenSettings:()=>void}) {
   const collected = payments.filter(p=>p.status==="paid").reduce((s,p)=>s+Number(p.amount_total||0)-Number(p.amount_refunded||0),0);
   const outstanding = payments.filter(p=>["pending","failed","unpaid"].includes(p.status)).reduce((s,p)=>s+Number(p.amount_total||0),0);
   const recurring = subscriptions.filter(s=>s.status==="active").reduce((s,p)=>s+Number(p.price_amount||0),0);
   return <div className="space-y-6 p-5 sm:p-8">
-    <div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#25b99b]">Money & billing</p><h2 className="mt-2 text-2xl font-semibold">Payments</h2><p className="mt-1 text-xs text-slate-400">Stripe payment activity connected to your business records.</p></div>
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#25b99b]">Money & billing</p><h2 className="mt-2 text-2xl font-semibold">Payments</h2><p className="mt-1 text-xs text-slate-400">Stripe payment activity connected to your business records.</p></div><button onClick={onOpenSettings} className="rounded-lg border border-[#25b99b]/30 px-4 py-2.5 text-xs font-medium text-[#7ce2c9] hover:bg-[#25b99b]/10">Configure Stripe</button></div>
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {[[ "Collected",money(collected,"usd") ],[ "Outstanding",money(outstanding,"usd") ],[ "Active subscriptions",subscriptions.filter(s=>s.status==="active").length ],[ "Monthly recurring",money(recurring,"usd") ]].map(([title,value])=><div key={title} className="rounded-xl border border-white/[0.06] bg-[#191f28] p-4"><p className="text-[10px] text-slate-500">{title}</p><p className="mt-2 text-xl font-semibold">{value}</p></div>)}
     </div>
     <div className={`rounded-xl border p-4 text-xs ${connected?"border-[#25b99b]/20 bg-[#25b99b]/5 text-[#7ce2c9]":"border-amber-400/20 bg-amber-400/5 text-amber-200"}`}>
-      {connected ? "Stripe payment records are connected. New payments appear here after Stripe confirms them." : "Stripe keys and webhook are not configured yet. Add the Stripe environment variables and register the webhook to start syncing payments."}
+      {connected ? "Stripe keys are saved. Payments will sync here after you register the webhook endpoint shown in Settings." : "Stripe is not connected yet. Open Settings to add your Stripe API key and webhook signing secret."}
     </div>
     <section className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#191f28]">
       <div className="border-b border-white/[0.06] p-4"><h3 className="text-sm font-semibold">Payment history</h3><p className="mt-1 text-[10px] text-slate-500">Successful, pending, failed and refunded transactions</p></div>

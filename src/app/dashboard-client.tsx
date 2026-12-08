@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createCustomer as createBusiness, deleteCustomer as deleteBusiness, updateCustomer, logout } from "@/app/auth/actions";
-import UsersPanel from "@/app/users-panel";
+import StripeSettingsPanel from "@/app/stripe-settings-panel";
 import ImportCsvPanel from "@/app/import-csv-panel";
 import ProspectsPanel from "@/app/prospects-panel";
 import WebsiteServicesPanel from "@/app/website-services-panel";
@@ -32,7 +32,7 @@ const navigation = [
   { name: "Prospects", icon: "◎" },
   { name: "Website Services", icon: "▣" },
   { name: "Payments", icon: "$" },
-  { name: "Users", icon: "♙" },
+  { name: "Settings", icon: "⚙" },
 ];
 
 type ActivityItem = {
@@ -132,7 +132,7 @@ export default function DashboardClient({
             <p className="mb-4 hidden px-3 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-600 sm:block">
               Workspace
             </p>
-            {navigation.filter((item) => item.name !== "Users" || isOwner).map((item) => (
+            {navigation.map((item) => (
               <button
                 key={item.name}
                 onClick={() => setActivePage(item.name)}
@@ -305,9 +305,9 @@ export default function DashboardClient({
           ) : activePage === "Website Services" ? (
             <WebsiteServicesPanel records={initialWebsiteServices} businesses={businessOptions} canManage={canManage} />
           ) : activePage === "Payments" ? (
-            <PaymentsPanel payments={initialPayments} subscriptions={initialSubscriptions} connected={stripeConfigured} />
-          ) : activePage === "Users" && isOwner ? (
-            <UsersPanel />
+            <PaymentsPanel payments={initialPayments} subscriptions={initialSubscriptions} connected={stripeConfigured} onOpenSettings={() => setActivePage("Settings")} />
+          ) : activePage === "Settings" && isOwner ? (
+            <StripeSettingsPanel />
           ) : activePage === "Businesses" ? (
             <div className="p-5 sm:p-8">
               <div className="mb-7 flex flex-wrap items-end justify-between gap-4">

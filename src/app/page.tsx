@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import DashboardClient from "./dashboard-client";
+import { hasStripeConfiguration } from "@/lib/stripe";
 
 export default function HomePage({
   searchParams,
@@ -21,7 +22,7 @@ async function DashboardGate({
   searchParams: Promise<{ error?: string; tab?: string }>;
 }) {
   const params = await searchParams;
-  const allowedTabs = ["Dashboard", "Businesses", "Prospects", "Website Services", "Payments", "Users", "Import CSV"];
+  const allowedTabs = ["Dashboard", "Businesses", "Prospects", "Website Services", "Payments", "Settings", "Import CSV"];
   const initialPage = allowedTabs.includes(params.tab || "") ? params.tab! : "Dashboard";
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
@@ -47,7 +48,7 @@ async function DashboardGate({
   }
 
   if (!membership) redirect("/onboarding");
-  if (initialPage === "Users" && membership.role !== "owner") redirect("/");
+  if (membership.role !== "owner") redirect("/login?error=This%20workspace%20is%20restricted%20to%20the%20owner.");
 
   const { data: organization, error: organizationError } = await supabase
     .from("organizations")
@@ -161,7 +162,7 @@ async function DashboardGate({
       businessOptions={businessOptions}
       initialPayments={initialPayments}
       initialSubscriptions={initialSubscriptions}
-      stripeConfigured={Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET)}
+      stripeConfigured={await hasStripeConfiguration()}
       initialActivity={initialActivity}
       initialError={params.error}
       initialPage={initialPage}
