@@ -1,8 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f4f5f7;
+  --foreground: #17191d;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-solid: #ffffff;
+  --surface-muted: #f7f8fa;
+  --ink: #17191d;
+  --muted: #737985;
+  --line: rgba(24, 31, 42, 0.085);
+  --accent: #087f75;
+  --accent-soft: rgba(8, 127, 117, 0.09);
+  --shadow-soft: 0 12px 36px rgba(25, 34, 48, 0.055);
+  --shadow-float: 0 24px 70px rgba(25, 34, 48, 0.16);
 }
 
 @theme inline {
@@ -12,15 +23,753 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+* { box-sizing: border-box; }
+html { min-height: 100%; scroll-behavior: smooth; }
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+  font-feature-settings: "ss01" on;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font: inherit; }
+button, a, summary { -webkit-tap-highlight-color: transparent; }
+::selection { background: rgba(8, 127, 117, .18); }
+
+/* LocalWeb HQ — quiet, tactile, glass-inspired desktop workspace */
+.apple-shell {
+  --panel: rgba(255,255,255,.82);
+  --panel-solid: #fff;
+  --panel-border: rgba(27,35,48,.075);
+  --ink-main: #20242b;
+  --ink-muted: #7c8490;
+  min-height: 100dvh !important;
+  width: 100% !important;
+  padding: 14px !important;
+  overflow: hidden;
+  color: var(--ink-main) !important;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(195,218,230,.48), transparent 36%),
+    radial-gradient(ellipse at 92% 100%, rgba(213,225,221,.5), transparent 34%),
+    #f2f4f6 !important;
+}
+.apple-shell > div {
+  height: calc(100dvh - 28px) !important;
+  min-height: 560px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.9) !important;
+  border-radius: 25px;
+  background: rgba(250,251,252,.82) !important;
+  box-shadow: 0 22px 70px rgba(32,43,58,.11), 0 2px 8px rgba(32,43,58,.035);
+  backdrop-filter: blur(28px) saturate(1.35);
+  -webkit-backdrop-filter: blur(28px) saturate(1.35);
+}
+.apple-shell > div > aside:first-child {
+  width: 236px !important;
+  flex: 0 0 236px !important;
+  padding: 0 12px;
+  border-right: 1px solid var(--panel-border) !important;
+  background: rgba(247,248,250,.84) !important;
+  color: var(--ink-main) !important;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+.apple-shell > div > aside:first-child > div:first-child {
+  height: 82px !important;
+  border-bottom: 1px solid var(--panel-border) !important;
+}
+.apple-shell > div > aside:first-child > div:first-child > div:first-child {
+  width: 38px; height: 38px;
+  border-radius: 13px !important;
+  background: linear-gradient(145deg,#172f38,#087f75) !important;
+  color: #fff !important;
+  box-shadow: 0 7px 18px rgba(8,127,117,.2);
+}
+.apple-shell > div > aside:first-child nav { padding: 26px 2px !important; }
+.apple-shell > div > aside:first-child nav > p {
+  color: #9aa1aa !important;
+  letter-spacing: .16em !important;
+}
+.apple-shell > div > aside:first-child nav button,
+.apple-shell > div > aside:first-child > div button {
+  position: relative;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 13px !important;
+  color: #727b87 !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  transition: background .24s ease, color .24s ease, transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s ease !important;
+}
+.apple-shell > div > aside:first-child nav button:hover,
+.apple-shell > div > aside:first-child > div button:hover {
+  transform: translateX(2px);
+  background: rgba(8,127,117,.065) !important;
+  color: #126e66 !important;
+}
+.apple-shell > div > aside:first-child nav button[class*="bg-[#25b99b]"],
+.apple-shell > div > aside:first-child > div button[class*="bg-[#25b99b]"] {
+  border-color: rgba(8,127,117,.12) !important;
+  background: linear-gradient(110deg,rgba(8,127,117,.13),rgba(8,127,117,.065)) !important;
+  color: #075e58 !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.9), 0 5px 15px rgba(8,127,117,.055) !important;
+}
+.apple-shell > div > aside:first-child nav button span:first-child { color: inherit !important; }
+.apple-shell > div > aside:first-child > div:last-child { border-top: 1px solid var(--panel-border) !important; }
+
+.apple-shell main {
+  color: var(--ink-main);
+  background: transparent !important;
+}
+.apple-shell main > header {
+  position: sticky;
+  z-index: 15;
+  top: 0;
+  height: 76px !important;
+  padding-inline: clamp(20px,3vw,38px) !important;
+  border-bottom: 1px solid var(--panel-border) !important;
+  background: rgba(250,251,252,.76);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+}
+.apple-shell main > header p { color: #9299a3 !important; letter-spacing: .11em; }
+.apple-shell main > header h1 { color: #20242b !important; font-size: 14px !important; font-weight: 650 !important; }
+.apple-shell main > header > div:last-child > div:first-child {
+  border-color: var(--panel-border) !important;
+  background: rgba(255,255,255,.62);
+}
+.apple-shell main > header > div:last-child > div:last-child {
+  border: 1px solid rgba(8,127,117,.14) !important;
+  background: linear-gradient(145deg,#e2f3ef,#f4fbf9) !important;
+  color: #087f75 !important;
+}
+.apple-shell h2, .apple-shell h3 { color: #20242b !important; letter-spacing: -.025em; }
+.apple-shell p { color: inherit; }
+.apple-shell .text-white, .apple-shell .text-slate-100, .apple-shell .text-slate-200 { color: #242a32 !important; }
+.apple-shell .text-slate-300, .apple-shell .text-slate-400 { color: #6f7884 !important; }
+.apple-shell .text-slate-500, .apple-shell .text-slate-600 { color: #8a929d !important; }
+.apple-shell [class*="text-[#25b99b]"], .apple-shell [class*="text-[#7ce2c9]"] { color: #087f75 !important; }
+.apple-shell [class*="border-white/"], .apple-shell [class*="border-white["] { border-color: var(--panel-border) !important; }
+.apple-shell .border-b, .apple-shell .border-t, .apple-shell .border-r { border-color: var(--panel-border) !important; }
+.apple-shell .bg-\[\#131a23\], .apple-shell .bg-\[\#141a22\], .apple-shell .bg-\[\#10151c\],
+.apple-shell .bg-\[\#111720\], .apple-shell .bg-\[\#191f28\], .apple-shell .bg-\[\#151a22\],
+.apple-shell .bg-\[\#202833\] {
+  background: rgba(255,255,255,.78) !important;
+}
+.apple-shell .rounded-xl.border, .apple-shell .rounded-2xl.border,
+.apple-shell section.rounded-xl, .apple-shell article.rounded-xl {
+  border-color: var(--panel-border) !important;
+  background: var(--panel) !important;
+  box-shadow: var(--shadow-soft), inset 0 1px rgba(255,255,255,.95);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.apple-shell .rounded-xl, .apple-shell .rounded-2xl { border-radius: 18px !important; }
+.apple-shell .rounded-lg { border-radius: 12px !important; }
+.apple-shell main > div > div { color: #252b33; }
+.apple-shell main aside:not(:first-child) { background: rgba(246,248,250,.62) !important; }
+.apple-shell input, .apple-shell select, .apple-shell textarea {
+  min-height: 42px;
+  border: 1px solid rgba(33,43,56,.11) !important;
+  border-radius: 12px !important;
+  background: rgba(255,255,255,.84) !important;
+  color: #242a32 !important;
+  box-shadow: inset 0 1px 2px rgba(20,30,40,.025);
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.apple-shell input::placeholder, .apple-shell textarea::placeholder { color: #a0a7b0 !important; }
+.apple-shell input:focus, .apple-shell select:focus, .apple-shell textarea:focus {
+  border-color: rgba(8,127,117,.48) !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 4px rgba(8,127,117,.09) !important;
+  outline: none;
+}
+.apple-shell button {
+  cursor: pointer;
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, background .22s ease, border-color .22s ease, color .22s ease;
+}
+.apple-shell button:active { transform: scale(.975); }
+.apple-shell button:focus-visible, .apple-shell a:focus-visible, .apple-shell summary:focus-visible {
+  outline: 3px solid rgba(8,127,117,.28);
+  outline-offset: 3px;
+}
+.apple-shell button[class*="bg-[#25b99b]"] {
+  border: 1px solid rgba(8,127,117,.14) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg,#15968a,#087f75) !important;
+  color: #fff !important;
+  box-shadow: 0 5px 14px rgba(8,127,117,.16), inset 0 1px rgba(255,255,255,.22);
+}
+.apple-shell button[class*="bg-[#25b99b]"]:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(180deg,#1aa295,#087f75) !important;
+  box-shadow: 0 8px 20px rgba(8,127,117,.2), inset 0 1px rgba(255,255,255,.25);
+}
+.apple-shell button[class*="border-white/"] { background-color: rgba(255,255,255,.62); }
+.apple-shell table { color: #343b44; border-collapse: separate; border-spacing: 0; }
+.apple-shell thead { background: rgba(244,246,248,.8); }
+.apple-shell th { color: #858d98 !important; font-weight: 650; letter-spacing: .12em; }
+.apple-shell tbody tr { transition: background .18s ease; }
+.apple-shell tbody tr:hover { background: rgba(8,127,117,.035); }
+.apple-shell details > summary { color: #087f75 !important; }
+.apple-shell .fixed.inset-0 {
+  background: rgba(20,27,36,.38) !important;
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  animation: veil-in .22s ease both;
+}
+.apple-shell .fixed.inset-0 > div {
+  border: 1px solid rgba(255,255,255,.8) !important;
+  border-radius: 22px !important;
+  background: rgba(250,251,253,.94) !important;
+  color: #242a32 !important;
+  box-shadow: var(--shadow-float), inset 0 1px rgba(255,255,255,.9) !important;
+  animation: panel-in .32s cubic-bezier(.2,.8,.2,1) both;
+}
+.apple-shell .fixed.inset-0 > div * { color: inherit; }
+.apple-shell .fixed.inset-0 > div p { color: #78818c !important; }
+.apple-shell .fixed.inset-0 > div label { color: #68717d !important; }
+.apple-shell .fixed.inset-0 > div button { color: inherit; }
+.apple-shell .fixed.inset-0 > div button[class*="bg-[#25b99b]"] { color: white !important; }
+.apple-shell .fixed.inset-0 > div button[class*="text-red-"] { color: #c04444 !important; }
+.apple-shell .fixed.inset-0 > div input, .apple-shell .fixed.inset-0 > div textarea, .apple-shell .fixed.inset-0 > div select { color: #242a32 !important; }
+
+.apple-shell .cursor-orb { position: relative; isolation: isolate; }
+.apple-shell .cursor-orb::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: .9;
+  background: radial-gradient(105px circle at var(--pointer-x,50%) var(--pointer-y,50%), rgba(255,255,255,.58), transparent 72%);
+  transition: opacity .2s ease;
+}
+.apple-shell nav button.cursor-orb::after { background: radial-gradient(90px circle at var(--pointer-x,50%) var(--pointer-y,50%), rgba(8,127,117,.15), transparent 72%); }
+.apple-shell .cursor-orb:active { transform: scale(.975); }
+
+@keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panel-in { from { opacity: 0; transform: translateY(9px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+@media (max-width: 760px) {
+  .apple-shell { padding: 0 !important; }
+  .apple-shell > div {
+    height: 100dvh !important;
+    min-height: 0;
+    border: 0 !important;
+    border-radius: 0;
+  }
+  .apple-shell > div > aside:first-child {
+    width: 68px !important;
+    flex-basis: 68px !important;
+    padding-inline: 5px;
+  }
+  .apple-shell > div > aside:first-child > div:first-child { justify-content: center !important; padding-inline: 0 !important; }
+  .apple-shell > div > aside:first-child nav { padding-inline: 0 !important; }
+  .apple-shell > div > aside:first-child nav button { justify-content: center !important; padding-inline: 5px !important; }
+  .apple-shell > div > aside:first-child > div button { justify-content: center !important; padding-inline: 5px !important; }
+  .apple-shell main > header { padding-inline: 16px !important; }
+}
+@media (max-width: 480px) {
+  .apple-shell > div > aside:first-child { width: 58px !important; flex-basis: 58px !important; }
+  .apple-shell > div > aside:first-child > div:first-child > div:first-child { width: 34px; height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+
+/* --------------------------------------------------------------------------
+   LocalWeb HQ — premium interaction refinement
+   Layered on the existing application styles; no routes or feature styles
+   are removed. Uses compositor-friendly transforms and respects reduced motion.
+   -------------------------------------------------------------------------- */
+
+:root {
+  --lwh-accent: #087f75;
+  --lwh-accent-bright: #119b8d;
+  --lwh-glass: rgba(255, 255, 255, .72);
+  --lwh-glass-edge: rgba(255, 255, 255, .82);
+  --lwh-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+html { scrollbar-gutter: stable; }
+body { letter-spacing: -.006em; }
+
+::selection { color: #123a36; background: rgba(17, 155, 141, .2); }
+
+.apple-shell {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 12% 4%, rgba(179, 214, 224, .52), transparent 34%),
+    radial-gradient(ellipse at 88% 92%, rgba(195, 220, 211, .48), transparent 36%),
+    linear-gradient(145deg, #f4f6f8 0%, #edf1f3 52%, #f4f5f6 100%) !important;
+}
+
+.apple-shell > div {
+  border-color: rgba(255,255,255,.86) !important;
+  box-shadow:
+    0 32px 90px rgba(31, 45, 58, .105),
+    0 8px 24px rgba(31, 45, 58, .045),
+    inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+
+.apple-shell > div > aside:first-child {
+  background: linear-gradient(180deg, rgba(249,250,251,.88), rgba(243,246,248,.8)) !important;
+}
+
+.apple-shell > div > aside:first-child > div:first-child > div:first-child {
+  background: linear-gradient(145deg, #153c42 0%, #087f75 58%, #28a99a 100%) !important;
+  box-shadow: 0 8px 20px rgba(8,127,117,.22), inset 0 1px rgba(255,255,255,.3);
+}
+
+.apple-shell > div > aside:first-child nav button,
+.apple-shell > div > aside:first-child > div button {
+  overflow: hidden;
+  will-change: transform, background-color;
+  transition:
+    transform .28s var(--lwh-ease),
+    background .28s var(--lwh-ease),
+    color .22s ease,
+    box-shadow .28s ease,
+    border-color .22s ease !important;
+}
+
+.apple-shell > div > aside:first-child nav button:active,
+.apple-shell > div > aside:first-child > div button:active {
+  transform: scale(.965) !important;
+}
+
+.apple-shell main > header {
+  background: rgba(250, 251, 252, .72) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.52);
+}
+
+.apple-shell main > header h1 {
+  font-size: 15px !important;
+  letter-spacing: -.025em;
+}
+
+.apple-shell main > header > div:last-child > div:last-child {
+  box-shadow: inset 0 1px rgba(255,255,255,.95), 0 3px 10px rgba(8,127,117,.06);
+}
+
+.apple-shell h2 {
+  letter-spacing: -.04em !important;
+  font-weight: 650;
+}
+
+.apple-shell h3 { letter-spacing: -.025em !important; }
+
+.apple-shell .rounded-xl.border,
+.apple-shell .rounded-2xl.border,
+.apple-shell section.rounded-xl,
+.apple-shell article.rounded-xl {
+  border-color: rgba(32, 46, 60, .075) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(249,251,252,.72)) !important;
+  box-shadow:
+    0 8px 28px rgba(29, 43, 56, .045),
+    inset 0 1px 0 rgba(255,255,255,.95);
+  transition:
+    transform .32s var(--lwh-ease),
+    box-shadow .32s var(--lwh-ease),
+    border-color .25s ease,
+    background .25s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .apple-shell .rounded-xl.border:hover,
+  .apple-shell .rounded-2xl.border:hover,
+  .apple-shell section.rounded-xl:hover,
+  .apple-shell article.rounded-xl:hover {
+    border-color: rgba(8,127,117,.14) !important;
+    box-shadow:
+      0 14px 36px rgba(29, 43, 56, .075),
+      inset 0 1px 0 rgba(255,255,255,.98);
+  }
+}
+
+.apple-shell button,
+.apple-shell a,
+.apple-shell summary {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.apple-shell button {
+  transform-origin: center;
+  will-change: transform;
+}
+
+.apple-shell button:active {
+  transition-duration: .1s !important;
+}
+
+.apple-shell button[class*="bg-[#25b99b]"] {
+  background: linear-gradient(180deg, #15998d 0%, #087f75 100%) !important;
+  box-shadow:
+    0 6px 16px rgba(8,127,117,.17),
+    inset 0 1px rgba(255,255,255,.25),
+    inset 0 -1px rgba(0,0,0,.08) !important;
+}
+
+.apple-shell button[class*="bg-[#25b99b]"]:hover {
+  box-shadow:
+    0 10px 24px rgba(8,127,117,.2),
+    inset 0 1px rgba(255,255,255,.32) !important;
+}
+
+.apple-shell input,
+.apple-shell select,
+.apple-shell textarea {
+  transition:
+    border-color .22s ease,
+    box-shadow .22s ease,
+    background-color .22s ease,
+    transform .22s var(--lwh-ease) !important;
+}
+
+.apple-shell input:focus,
+.apple-shell select:focus,
+.apple-shell textarea:focus {
+  box-shadow: 0 0 0 4px rgba(8,127,117,.095), 0 2px 8px rgba(8,127,117,.04) !important;
+}
+
+.apple-shell .cursor-orb {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.apple-shell .cursor-orb::after {
+  z-index: 0;
+  opacity: 0;
+  background:
+    radial-gradient(
+      115px circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      rgba(255,255,255,.76) 0%,
+      rgba(255,255,255,.22) 38%,
+      transparent 74%
+    );
+  transition: opacity .24s ease;
+}
+
+.apple-shell .cursor-orb:hover::after { opacity: 1; }
+
+.apple-shell nav button.cursor-orb::after {
+  background: radial-gradient(
+    100px circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(8,127,117,.17),
+    transparent 74%
+  );
+}
+
+.apple-shell .cursor-orb:active {
+  transform: scale(.975);
+}
+
+.apple-shell .fixed.inset-0 {
+  background: rgba(21, 31, 39, .3) !important;
+  backdrop-filter: blur(18px) saturate(1.25) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.25) !important;
+}
+
+.apple-shell .fixed.inset-0 > div {
+  background: rgba(250,252,253,.96) !important;
+  box-shadow:
+    0 36px 100px rgba(18, 31, 42, .22),
+    0 8px 24px rgba(18, 31, 42, .1),
+    inset 0 1px 0 rgba(255,255,255,.98) !important;
+}
+
+.apple-shell table thead {
+  background: rgba(239,243,245,.8);
+}
+
+.apple-shell th {
+  font-size: 9px;
+  letter-spacing: .13em;
+}
+
+.apple-shell tbody tr:hover {
+  background: rgba(8,127,117,.045);
+}
+
+.apple-shell ::-webkit-scrollbar,
+.apple-portal ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.apple-shell ::-webkit-scrollbar-thumb,
+.apple-portal ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background: rgba(111, 126, 138, .32);
+  background-clip: padding-box;
+}
+
+.apple-shell ::-webkit-scrollbar-thumb:hover,
+.apple-portal ::-webkit-scrollbar-thumb:hover {
+  background: rgba(93, 111, 124, .5);
+  background-clip: padding-box;
+}
+
+/* Premium sign-in surface */
+.apple-auth {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #f4f7f8;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(17,155,141,.22), transparent 36%),
+    radial-gradient(ellipse at 86% 88%, rgba(70,111,127,.2), transparent 34%),
+    linear-gradient(145deg, #0b1117, #111b22 52%, #0b1117);
+}
+
+.apple-auth::before,
+.apple-portal::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .32;
+  background-image: radial-gradient(rgba(255,255,255,.18) .55px, transparent .55px);
+  background-size: 5px 5px;
+  mask-image: linear-gradient(135deg, black, transparent 70%);
+}
+
+.apple-auth > div { position: relative; }
+
+.apple-auth > div > div:first-child h1 {
+  letter-spacing: -.055em;
+  font-size: clamp(2rem, 5vw, 2.55rem);
+}
+
+.apple-auth > div > div:nth-child(2) {
+  border: 1px solid rgba(255,255,255,.11) !important;
+  border-radius: 26px !important;
+  background: linear-gradient(145deg, rgba(28,39,47,.88), rgba(17,25,32,.84)) !important;
+  box-shadow: 0 32px 90px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.08) !important;
+  backdrop-filter: blur(28px) saturate(1.25);
+  -webkit-backdrop-filter: blur(28px) saturate(1.25);
+}
+
+.apple-auth input {
+  min-height: 48px;
+  border: 1px solid rgba(255,255,255,.1) !important;
+  border-radius: 13px !important;
+  background: rgba(4,10,14,.42) !important;
+  color: #f4f7f8 !important;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.apple-auth input:focus {
+  border-color: rgba(31,190,170,.62) !important;
+  box-shadow: 0 0 0 4px rgba(17,155,141,.13) !important;
+}
+
+.apple-auth button {
+  min-height: 46px;
+  border-radius: 13px !important;
+  transition: transform .24s var(--lwh-ease), box-shadow .24s ease, background .24s ease;
+}
+
+.apple-auth button:active { transform: scale(.98); }
+
+/* Customer portal receives the same premium material language */
+.apple-portal {
+  position: relative;
+  isolation: isolate;
+  color: #eef3f5;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(8,127,117,.16), transparent 34%),
+    radial-gradient(ellipse at 94% 92%, rgba(73,105,122,.16), transparent 34%),
+    linear-gradient(145deg, #0b1117, #101922 52%, #0b1117);
+}
+
+.apple-portal header {
+  background: rgba(14,22,29,.76) !important;
+  border-color: rgba(255,255,255,.09) !important;
+  backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+}
+
+.apple-portal section > div.rounded-xl,
+.apple-portal article,
+.apple-portal .overflow-x-auto {
+  border-color: rgba(255,255,255,.1) !important;
+  background: linear-gradient(145deg, rgba(27,39,48,.88), rgba(19,29,37,.88)) !important;
+  box-shadow: 0 12px 36px rgba(0,0,0,.12), inset 0 1px rgba(255,255,255,.045);
+  backdrop-filter: blur(18px);
+}
+
+.apple-portal button,
+.apple-portal a {
+  transition: transform .25s var(--lwh-ease), border-color .2s ease, background .2s ease, box-shadow .25s ease;
+}
+
+.apple-portal button:active,
+.apple-portal a:active { transform: scale(.985); }
+
+.apple-portal button:focus-visible,
+.apple-portal a:focus-visible {
+  outline: 3px solid rgba(31,190,170,.45);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .apple-shell main > header { height: 68px !important; }
+  .apple-shell main > div > div { min-width: 0; }
+  .apple-shell .overflow-x-auto { max-width: 100%; }
+  .apple-auth { padding-inline: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-shell *,
+  .apple-auth *,
+  .apple-portal * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* LocalWeb HQ — restore the original dark workspace palette */
+:root {
+  color-scheme: dark;
+  --background: #0b1117;
+  --foreground: #edf2f4;
+  --surface: rgba(25, 35, 44, .82);
+  --surface-solid: #151e27;
+  --surface-muted: #101820;
+  --ink: #edf2f4;
+  --muted: #96a2ad;
+  --line: rgba(255,255,255,.09);
+  --shadow-soft: 0 12px 36px rgba(0,0,0,.2);
+  --shadow-float: 0 24px 70px rgba(0,0,0,.42);
+}
+html, body { color-scheme: dark; background: #0b1117; color: #edf2f4; }
+.apple-shell {
+  --panel: rgba(25,35,44,.84);
+  --panel-solid: #17212b;
+  --panel-border: rgba(255,255,255,.09);
+  --ink-main: #edf2f4;
+  --ink-muted: #96a2ad;
+  color: #edf2f4 !important;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(8,127,117,.13), transparent 36%),
+    radial-gradient(ellipse at 92% 100%, rgba(54,83,98,.13), transparent 34%),
+    #0b1117 !important;
+}
+.apple-shell > div {
+  border-color: rgba(255,255,255,.09) !important;
+  background: rgba(15,23,31,.9) !important;
+  box-shadow: 0 22px 70px rgba(0,0,0,.38), 0 2px 8px rgba(0,0,0,.2);
+}
+.apple-shell > div > aside:first-child {
+  background: rgba(13,20,27,.94) !important;
+  color: #edf2f4 !important;
+  border-right-color: rgba(255,255,255,.08) !important;
+}
+.apple-shell > div > aside:first-child nav button,
+.apple-shell > div > aside:first-child > div button { color: #a3afb9 !important; }
+.apple-shell > div > aside:first-child nav button:hover,
+.apple-shell > div > aside:first-child > div button:hover {
+  background: rgba(8,127,117,.13) !important;
+  color: #b8f1e7 !important;
+}
+.apple-shell > div > aside:first-child nav button[class*="bg-[#25b99b]"],
+.apple-shell > div > aside:first-child > div button[class*="bg-[#25b99b]"] {
+  background: linear-gradient(110deg,rgba(8,127,117,.25),rgba(8,127,117,.12)) !important;
+  color: #8ce6d6 !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.06) !important;
+}
+.apple-shell main { color: #edf2f4 !important; background: transparent !important; }
+.apple-shell main > header {
+  background: rgba(15,23,31,.82) !important;
+  border-bottom-color: rgba(255,255,255,.08) !important;
+}
+.apple-shell main > header h1,
+.apple-shell h2, .apple-shell h3 { color: #edf2f4 !important; }
+.apple-shell main > header p { color: #84929e !important; }
+.apple-shell main > header > div:last-child > div:first-child {
+  background: rgba(255,255,255,.045) !important;
+  border-color: rgba(255,255,255,.09) !important;
+}
+.apple-shell main > header > div:last-child > div:last-child {
+  background: rgba(8,127,117,.17) !important;
+  color: #8ce6d6 !important;
+  border-color: rgba(8,127,117,.25) !important;
+}
+.apple-shell .text-white, .apple-shell .text-slate-100, .apple-shell .text-slate-200 { color: #edf2f4 !important; }
+.apple-shell .text-slate-300 { color: #c0cbd3 !important; }
+.apple-shell .text-slate-400 { color: #9aa8b3 !important; }
+.apple-shell .text-slate-500, .apple-shell .text-slate-600 { color: #81909c !important; }
+.apple-shell [class*="border-white/"], .apple-shell [class*="border-white["],
+.apple-shell .border-b, .apple-shell .border-t, .apple-shell .border-r {
+  border-color: rgba(255,255,255,.09) !important;
+}
+.apple-shell .bg-\[\#131a23\], .apple-shell .bg-\[\#141a22\], .apple-shell .bg-\[\#10151c\],
+.apple-shell .bg-\[\#111720\], .apple-shell .bg-\[\#191f28\], .apple-shell .bg-\[\#151a22\],
+.apple-shell .bg-\[\#202833\] { background: rgba(24,35,45,.88) !important; }
+.apple-shell .rounded-xl.border, .apple-shell .rounded-2xl.border,
+.apple-shell section.rounded-xl, .apple-shell article.rounded-xl {
+  border-color: rgba(255,255,255,.09) !important;
+  background: linear-gradient(145deg,rgba(29,41,51,.9),rgba(19,29,37,.88)) !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.045) !important;
+}
+.apple-shell main aside:not(:first-child) { background: rgba(15,23,31,.62) !important; }
+.apple-shell input, .apple-shell select, .apple-shell textarea {
+  border-color: rgba(255,255,255,.12) !important;
+  background: rgba(7,13,18,.52) !important;
+  color: #edf2f4 !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.16);
+}
+.apple-shell input::placeholder, .apple-shell textarea::placeholder { color: #71808c !important; }
+.apple-shell input:focus, .apple-shell select:focus, .apple-shell textarea:focus {
+  border-color: rgba(17,174,155,.58) !important;
+  background: rgba(7,13,18,.72) !important;
+  box-shadow: 0 0 0 4px rgba(8,127,117,.14) !important;
+}
+.apple-shell button[class*="border-white/"] { background-color: rgba(255,255,255,.045) !important; color: #dce5e9 !important; }
+.apple-shell table { color: #d6e0e5 !important; }
+.apple-shell thead, .apple-shell table thead { background: rgba(255,255,255,.035) !important; }
+.apple-shell th { color: #8796a1 !important; }
+.apple-shell tbody tr:hover { background: rgba(8,127,117,.09) !important; }
+.apple-shell .fixed.inset-0 { background: rgba(0,0,0,.66) !important; }
+.apple-shell .fixed.inset-0 > div {
+  border-color: rgba(255,255,255,.12) !important;
+  background: rgba(20,30,39,.97) !important;
+  color: #edf2f4 !important;
+  box-shadow: 0 36px 100px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.06) !important;
+}
+.apple-shell .fixed.inset-0 > div p { color: #9aa8b3 !important; }
+.apple-shell .fixed.inset-0 > div label { color: #b8c4cb !important; }
+.apple-shell .cursor-orb::after {
+  background: radial-gradient(115px circle at var(--pointer-x,50%) var(--pointer-y,50%),rgba(255,255,255,.09),transparent 74%) !important;
+}
+.apple-shell nav button.cursor-orb::after {
+  background: radial-gradient(100px circle at var(--pointer-x,50%) var(--pointer-y,50%),rgba(8,127,117,.2),transparent 74%) !important;
+}
+.apple-shell ::-webkit-scrollbar-thumb, .apple-portal ::-webkit-scrollbar-thumb {
+  background: rgba(150,166,177,.28); background-clip: padding-box;
+}
+@media (hover:hover) and (pointer:fine) {
+  .apple-shell .rounded-xl.border:hover, .apple-shell .rounded-2xl.border:hover,
+  .apple-shell section.rounded-xl:hover, .apple-shell article.rounded-xl:hover {
+    border-color: rgba(17,174,155,.2) !important;
+    box-shadow: 0 14px 36px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.055) !important;
+  }
 }

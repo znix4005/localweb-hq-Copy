@@ -50,6 +50,8 @@ export default async function CustomerPortalPreviewPage({ params }: { params: Pr
       businessName={business.name}
       contactName={business.contact_name || ""}
       email={business.email || ""}
+      customerId={business.id}
+      otherBusinessCount={0}
       services={serviceData}
       payments={(payments || []).map(p => ({ ...p, amount_total: Number(p.amount_total || 0), amount_refunded: Number(p.amount_refunded || 0) }))}
       subscriptions={(subscriptions || []).map(s => ({ ...s, price_amount: s.price_amount == null ? null : Number(s.price_amount) }))}

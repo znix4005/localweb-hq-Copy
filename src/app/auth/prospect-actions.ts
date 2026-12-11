@@ -40,3 +40,15 @@ export async function convertProspect(f:FormData) {
  await supabase.from("activity_logs").insert({organization_id:membership.organization_id,actor_user_id:user.id,action:"prospect.converted",entity_type:"customer",entity_id:id,details:{business_name:prospect.name}});
  revalidatePath("/"); redirect("/?tab=Businesses");
 }
+export async function deleteProspect(f:FormData) {
+ const {supabase,user,membership}=await context();
+ const id=field(f,"prospectId",36);
+ if(!/^[0-9a-f-]{36}$/i.test(id)) redirect("/?tab=Prospects&error=Invalid%20prospect");
+ const {data:prospect,error:readError}=await supabase.from("customers").select("id,name").eq("id",id).eq("organization_id",membership.organization_id).eq("status","prospect").maybeSingle();
+ if(readError||!prospect) redirect("/?tab=Prospects&error=Prospect%20not%20found");
+ const {error}=await supabase.from("customers").delete().eq("id",id).eq("organization_id",membership.organization_id).eq("status","prospect");
+ if(error) redirect("/?tab=Prospects&error=Unable%20to%20delete%20prospect");
+ await supabase.from("activity_logs").insert({organization_id:membership.organization_id,actor_user_id:user.id,action:"prospect.deleted",entity_type:"customer",entity_id:id,details:{business_name:prospect.name}});
+ revalidatePath("/");
+ redirect("/?tab=Prospects");
+}

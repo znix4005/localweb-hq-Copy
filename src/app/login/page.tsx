@@ -8,7 +8,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ er
 
 async function LoginContent({ searchParams }: { searchParams: Promise<{ error?: string; message?: string; customer?: string }> }) {
   const params = await searchParams;
-  return <main className="min-h-screen bg-[#090d12] flex items-center justify-center p-6">
+  return <main className="apple-auth min-h-screen flex items-center justify-center p-6">
     <div className="w-full max-w-md">
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold text-white">LocalWeb <span className="text-teal-400">HQ</span></h1>

@@ -9,13 +9,15 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Please sign in to continue." }, { status: 401 });
 
   const admin = createAdminClient();
-  const { data: portal } = await admin.from("customer_portal_accounts")
-    .select("organization_id,customer_id,email,active").eq("user_id", user.id).maybeSingle();
-  if (!portal?.active) return NextResponse.json({ error: "Customer portal access is not active." }, { status: 403 });
-
-  let body: { serviceId?: unknown };
+  let body: { serviceId?: unknown; customerId?: unknown };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
   const serviceId = typeof body.serviceId === "string" ? body.serviceId : "";
+  const customerId = typeof body.customerId === "string" ? body.customerId : "";
+  if (!/^[0-9a-f-]{36}$/i.test(customerId)) return NextResponse.json({ error: "Choose a business first." }, { status: 400 });
+  const { data: portal } = await admin.from("customer_portal_accounts")
+    .select("organization_id,customer_id,email,active").eq("user_id", user.id)
+    .eq("customer_id", customerId).eq("active", true).maybeSingle();
+  if (!portal?.active) return NextResponse.json({ error: "You do not have access to this business." }, { status: 403 });
   if (!/^[0-9a-f-]{36}$/i.test(serviceId)) return NextResponse.json({ error: "Invalid website service." }, { status: 400 });
 
   const { data: service } = await admin.from("website_service_records")
@@ -57,8 +59,8 @@ export async function POST(request: NextRequest) {
         payment_stage: paidCents > 0 ? "balance" : "full_payment",
         customer_portal: "true",
       },
-      success_url: (process.env.NEXT_PUBLIC_SITE_URL || "https://localweb-hq.vercel.app") + "/portal?payment=success",
-      cancel_url: (process.env.NEXT_PUBLIC_SITE_URL || "https://localweb-hq.vercel.app") + "/portal?payment=cancelled",
+      success_url: (process.env.NEXT_PUBLIC_SITE_URL || "https://localweb-hq.vercel.app") + "/portal?business=" + portal.customer_id + "&payment=success",
+      cancel_url: (process.env.NEXT_PUBLIC_SITE_URL || "https://localweb-hq.vercel.app") + "/portal?business=" + portal.customer_id + "&payment=cancelled",
     });
     return NextResponse.json({ url: session.url });
   } catch (error) {

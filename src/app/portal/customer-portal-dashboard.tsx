@@ -20,8 +20,8 @@ const fmt=(cents:number,currency="usd")=>new Intl.NumberFormat("en-US",{style:"c
 const title=(v:string)=>v.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 const stages:Record<string,string>={awaiting_customer:"Waiting on you",setup:"Account setup",design:"Design",building:"Website being built",review:"Ready for your review",ready:"Ready to launch",live:"Website live",paused:"On hold"};
 
-export default function CustomerPortalDashboard({businessName,contactName,email,services,payments,subscriptions,paymentState,welcome,previewMode=false,logoutAction}:{
-  businessName:string;contactName:string;email:string;services:Service[];payments:Payment[];
+export default function CustomerPortalDashboard({businessName,contactName,email,customerId,otherBusinessCount,services,payments,subscriptions,paymentState,welcome,previewMode=false,logoutAction}:{
+  businessName:string;contactName:string;email:string;customerId:string;otherBusinessCount:number;services:Service[];payments:Payment[];
   subscriptions:Subscription[];paymentState:string;welcome:boolean;previewMode?:boolean;logoutAction:()=>Promise<void>;
 }) {
   const [busy,setBusy]=useState("");
@@ -29,7 +29,7 @@ export default function CustomerPortalDashboard({businessName,contactName,email,
   async function pay(serviceId:string) {
     setBusy(serviceId);setError("");
     try {
-      const response=await fetch("/api/portal/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({serviceId})});
+      const response=await fetch("/api/portal/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({serviceId,customerId})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Could not start checkout.");
       if(data.url)window.location.assign(data.url);
@@ -37,7 +37,7 @@ export default function CustomerPortalDashboard({businessName,contactName,email,
     } catch(e) {setError(e instanceof Error?e.message:"Could not start checkout.");setBusy("");}
   }
   const totalDue=services.reduce((sum,s)=>sum+Number(s.amount_due||0),0);
-  return <main className="min-h-screen bg-[#090d12] text-slate-100">
+  return <main className="apple-portal min-h-screen text-slate-100">
     <header className="border-b border-white/[0.07] bg-[#111820]">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5">
         <div><p className="text-sm font-bold tracking-wide">LOCALWEB<span className="text-[#25b99b]"> HQ</span></p><p className="mt-1 text-[9px] uppercase tracking-[0.18em] text-slate-500">Customer Portal</p></div>
@@ -45,7 +45,7 @@ export default function CustomerPortalDashboard({businessName,contactName,email,
       </div>
     </header>
     <div className="mx-auto max-w-5xl space-y-7 px-5 py-8 sm:py-10">
-      <section><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#25b99b]">Your account</p><h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Welcome{contactName?" back, "+contactName:""}.</h1><p className="mt-2 text-sm text-slate-400">{businessName} · {email}</p></section>
+      <section><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#25b99b]">Your account</p><h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Welcome{contactName?" back, "+contactName:""}.</h1><p className="mt-2 text-sm text-slate-400">{businessName} · {email}</p>{otherBusinessCount>0&&<a href="/portal" className="mt-3 inline-flex rounded-lg border border-[#25b99b]/30 px-3 py-2 text-xs text-[#7ce2c9]">Switch business ({otherBusinessCount+1} available)</a>}</section>
       {welcome&&<div className="rounded-xl border border-[#25b99b]/30 bg-[#25b99b]/10 p-4 text-sm text-[#7ce2c9]">Your customer portal is ready. Welcome!</div>}
       {paymentState==="success"&&<div className="rounded-xl border border-[#25b99b]/30 bg-[#25b99b]/10 p-4 text-sm text-[#7ce2c9]">Thanks! Stripe is confirming your payment. Your account will update automatically when payment confirmation arrives.</div>}
       {paymentState==="cancelled"&&<div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">Checkout was cancelled. No payment was taken.</div>}

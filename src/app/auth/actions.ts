@@ -42,7 +42,7 @@ export async function createOrganization(_formData: FormData) {
 }
 
 function workspacePath(formData: FormData) {
-  const allowed = ["Dashboard", "Businesses", "Prospects", "Website Services", "Payments", "Settings", "Import CSV"];
+  const allowed = ["Dashboard", "Businesses", "Prospects", "Payments", "Settings", "Import CSV"];
   const requested = String(formData.get("returnTo") || "Dashboard");
   const tab = allowed.includes(requested) ? requested : "Dashboard";
   return `/?tab=${encodeURIComponent(tab)}`;

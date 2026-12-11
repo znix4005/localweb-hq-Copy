@@ -47,24 +47,35 @@ export async function POST(request: NextRequest) {
 
   if (body.action === "create") {
     if (existing) return NextResponse.json({ error: existing.active ? "This customer already has an active login. Use Reset password instead." : "This customer already has a disabled login. Use Reset password to reactivate it." }, { status: 409 });
-    const password = requestedPassword || temporaryPassword();
     const email = customer.email.trim().toLowerCase();
-    const { data: created, error: authError } = await context.admin.auth.admin.createUser({
-      email, password, email_confirm: true,
-      user_metadata: { customer_portal: true, business_name: customer.name },
-    });
-    if (authError || !created.user) {
-      return NextResponse.json({ error: authError?.message || "Could not create the customer login." }, { status: 400 });
+    const { data: listed } = await context.admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    let authUser = listed?.users.find(u => (u.email || "").toLowerCase() === email) || null;
+    let password = requestedPassword || temporaryPassword();
+    let createdHere = false;
+    if (!authUser) {
+      const { data: created, error: authError } = await context.admin.auth.admin.createUser({
+        email, password, email_confirm: true,
+        user_metadata: { customer_portal: true, business_name: customer.name },
+      });
+      if (authError || !created.user) {
+        return NextResponse.json({ error: authError?.message || "Could not create the customer login." }, { status: 400 });
+      }
+      authUser = created.user;
+      createdHere = true;
+    } else if (requestedPassword) {
+      const { error } = await context.admin.auth.admin.updateUserById(authUser.id, { password: requestedPassword, email_confirm: true, ban_duration: "none" });
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
     const save = await context.admin.from("customer_portal_accounts").insert({
       organization_id: context.organizationId, customer_id: customerId,
-      user_id: created.user.id, email, active: true, password_set: true,
+      user_id: authUser.id, email, active: true, password_set: true,
     });
     if (save.error) {
-      await context.admin.auth.admin.deleteUser(created.user.id);
-      return NextResponse.json({ error: "The login was created but could not be linked to the customer. No portal access was saved." }, { status: 500 });
+      if (createdHere) await context.admin.auth.admin.deleteUser(authUser.id);
+      return NextResponse.json({ error: "The login exists, but this business could not be linked to it." }, { status: 500 });
     }
+    if (!createdHere && !requestedPassword) password = "";
     await context.admin.from("activity_logs").insert({
       organization_id: context.organizationId, actor_user_id: context.user.id,
       action: "customer_portal.login_created", entity_type: "customer", entity_id: customerId,

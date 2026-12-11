@@ -14,9 +14,9 @@ export async function customerPortalLogin(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?customer=1&error=Unable%20to%20verify%20your%20account");
   const admin = createAdminClient();
-  const { data: account } = await admin.from("customer_portal_accounts")
-    .select("active").eq("user_id", user.id).maybeSingle();
-  if (!account?.active) {
+  const { data: accounts } = await admin.from("customer_portal_accounts")
+    .select("active").eq("user_id", user.id).eq("active", true).limit(1);
+  if (!accounts?.length) {
     await supabase.auth.signOut();
     redirect("/login?customer=1&error=This%20account%20does%20not%20have%20customer%20portal%20access");
   }
@@ -39,9 +39,9 @@ export async function setCustomerPortalPassword(formData: FormData) {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect("/login?customer=1");
   const admin = createAdminClient();
-  const { data: account } = await admin.from("customer_portal_accounts")
-    .select("active").eq("user_id", user.id).maybeSingle();
-  if (!account?.active) redirect("/login?customer=1");
+  const { data: accounts } = await admin.from("customer_portal_accounts")
+    .select("id").eq("user_id", user.id).eq("active", true).limit(1);
+  if (!accounts?.length) redirect("/login?customer=1");
   const { error: passwordError } = await supabase.auth.updateUser({ password });
   if (passwordError) redirect("/portal?password=failed");
   const { error: updateError } = await admin.from("customer_portal_accounts")

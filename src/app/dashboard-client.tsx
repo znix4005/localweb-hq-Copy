@@ -1,14 +1,17 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import { createCustomer as createBusiness, deleteCustomer as deleteBusiness, updateCustomer, logout } from "@/app/auth/actions";
 import StripeSettingsPanel from "@/app/stripe-settings-panel";
 import ImportCsvPanel from "@/app/import-csv-panel";
+import HtmlFolderImportPanel from "@/app/html-folder-import-panel";
+import BusinessWebsiteManager from "@/app/business-website-manager";
 import ProspectsPanel from "@/app/prospects-panel";
-import WebsiteServicesPanel from "@/app/website-services-panel";
 import PaymentsPanel from "@/app/payments-panel";
 import CustomerPortalAccess from "@/app/customer-portal-access";
+
+type HtmlPage = { id:string; customer_id:string; file_name:string; page_path:string; storage_path:string; version:number; is_current:boolean; site_type?: "preview" | "live"; created_at:string };
 
 type Customer = {
   id: string;
@@ -30,7 +33,6 @@ const navigation = [
   { name: "Dashboard", icon: "⌂" },
   { name: "Businesses", icon: "♙" },
   { name: "Prospects", icon: "◎" },
-  { name: "Website Services", icon: "▣" },
   { name: "Payments", icon: "$" },
   { name: "Settings", icon: "⚙" },
 ];
@@ -50,6 +52,7 @@ export default function DashboardClient({
   canManage,
   organizationName,
   initialCustomers,
+  initialHtmlPages,
   initialProspects,
   initialWebsiteServices,
   businessOptions,
@@ -65,6 +68,7 @@ export default function DashboardClient({
   canManage: boolean;
   organizationName: string;
   initialCustomers: Customer[];
+  initialHtmlPages: HtmlPage[];
   initialProspects: Prospect[];
   initialWebsiteServices: WebsiteService[];
   businessOptions: BusinessOption[];
@@ -76,10 +80,13 @@ export default function DashboardClient({
   initialPage: string;
 }) {
   const [activePage, setActivePage] = useState(initialPage);
-  const [customers] = useState<Customer[]>(initialCustomers);
+  const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
+  useEffect(() => { setCustomers(initialCustomers); }, [initialCustomers]);
   const activity = initialActivity;
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [showHtmlImport, setShowHtmlImport] = useState(false);
+  const [selectedBusiness, setSelectedBusiness] = useState<Customer | null>(null);
   const [systemStatus, setSystemStatus] = useState({ application: "checking", database: "checking" });
 
   useEffect(() => {
@@ -98,6 +105,23 @@ export default function DashboardClient({
       });
     return () => { active = false; };
   }, []);
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "touch") return;
+    const target = (event.target as HTMLElement).closest<HTMLElement>("button, a, input, select, textarea, summary, [role=\"button\"]");
+    if (!target || !event.currentTarget.contains(target)) return;
+    const bounds = target.getBoundingClientRect();
+    target.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
+    target.style.setProperty("--pointer-y", `${event.clientY - bounds.top}px`);
+    target.classList.add("cursor-orb");
+  }
+
+  function handlePointerOut(event: PointerEvent<HTMLDivElement>) {
+    const target = (event.target as HTMLElement).closest<HTMLElement>(".cursor-orb");
+    if (!target) return;
+    if (event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
+    target.classList.remove("cursor-orb");
+  }
+
   const filteredCustomers = useMemo(
     () =>
       customers.filter((customer) =>
@@ -109,7 +133,7 @@ export default function DashboardClient({
   );
 
   return (
-    <div className="min-h-screen w-full bg-[#080c11] p-0 text-slate-100">
+    <div className="apple-shell" onPointerMove={handlePointerMove} onPointerOut={handlePointerOut}>
       <div className="flex h-screen w-full max-w-none overflow-hidden border-0 bg-[#10151c] shadow-none">
 
         {/* SIDEBAR */}
@@ -302,8 +326,6 @@ export default function DashboardClient({
             <ImportCsvPanel canManage={canManage} />
           ) : activePage === "Prospects" ? (
             <ProspectsPanel prospects={initialProspects} canManage={canManage} />
-          ) : activePage === "Website Services" ? (
-            <WebsiteServicesPanel records={initialWebsiteServices} businesses={businessOptions} canManage={canManage} />
           ) : activePage === "Payments" ? (
             <PaymentsPanel payments={initialPayments} subscriptions={initialSubscriptions} connected={stripeConfigured} onOpenSettings={() => setActivePage("Settings")} />
           ) : activePage === "Settings" && isOwner ? (
@@ -320,10 +342,10 @@ export default function DashboardClient({
                     Manage the businesses you work with, their contacts, and contact information.
                   </p>
                 </div>
-                {canManage && <button onClick={() => setShowForm(true)} className="rounded-lg bg-[#25b99b] px-4 py-3 text-xs font-semibold text-[#07130f] hover:bg-[#39d0af]">
-                  + Add Business
-                </button>}
+                {canManage && <div className="flex flex-wrap gap-2"><button onClick={() => setActivePage("Import CSV")} className="rounded-lg border border-[#25b99b]/30 px-4 py-3 text-xs font-semibold text-[#7ce2c9] hover:bg-[#25b99b]/10">Import CSV</button><button onClick={() => setShowHtmlImport((v) => !v)} className="rounded-lg border border-[#25b99b]/30 px-4 py-3 text-xs font-semibold text-[#7ce2c9] hover:bg-[#25b99b]/10">{showHtmlImport ? "Close HTML Import" : "HTML Folder Import"}</button><button onClick={() => setShowForm(true)} className="rounded-lg bg-[#25b99b] px-4 py-3 text-xs font-semibold text-[#07130f] hover:bg-[#39d0af]">+ Add Business</button></div>}
               </div>
+
+              {showHtmlImport && <div className="mb-6"><HtmlFolderImportPanel canManage={canManage} targets={[...customers.map((c) => ({ id: c.id, name: c.business, status: c.status })), ...initialProspects.map((p) => ({ id: p.id, name: p.business, status: "prospect" }))]} /></div>}
 
               <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {[
@@ -360,6 +382,7 @@ export default function DashboardClient({
                           <th className="p-4">Primary Contact</th>
                           <th className="p-4">Email</th>
                           <th className="p-4">Phone</th>
+                          <th className="p-4">HTML Website</th>
                           <th className="p-4">Status</th>
                           <th className="p-4">Action</th>
                         </tr>
@@ -367,33 +390,20 @@ export default function DashboardClient({
                       <tbody>
                         {filteredCustomers.map((customer) => (
                           <tr key={customer.id} className="border-t border-white/[0.06]">
-                            <td className="p-4 font-medium">{customer.business}</td>
-                            <td className="p-4 text-slate-400">{customer.name}</td>
-                            <td className="p-4 text-slate-400">{customer.email || "—"}</td>
-                            <td className="p-4 text-slate-400">{customer.phone || "—"}</td>
-                            <td className="p-4"><span className="rounded-full bg-white/[0.06] px-2 py-1 text-[9px] capitalize text-slate-300">{customer.status}</span></td>
-                            <td className="p-4">
-                              {canManage && <details className="mb-3">
-                                <summary className="cursor-pointer text-[10px] text-[#25b99b]">Edit details</summary>
-                                <form action={updateCustomer} className="mt-3 min-w-[220px] space-y-2">
-                                  <input type="hidden" name="returnTo" value="Businesses" />
-                                  <input type="hidden" name="customerId" value={customer.id} />
-                                  <input name="businessName" required defaultValue={customer.business} aria-label="Business name" className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]" />
-                                  <input name="contactName" required defaultValue={customer.name} aria-label="Contact name" className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]" />
-                                  <input name="email" type="email" defaultValue={customer.email} aria-label="Email" className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]" />
-                                  <input name="phone" defaultValue={customer.phone} aria-label="Phone" className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]" />
-                                  <select name="status" defaultValue={customer.status} className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]"><option value="active">Active</option><option value="inactive">Inactive</option><option value="prospect">Prospect</option></select>
-                                  <textarea name="notes" defaultValue={customer.notes} rows={3} maxLength={4000} placeholder="Internal notes" className="w-full rounded border border-white/10 bg-[#10151c] px-2 py-2 text-[10px]" />
-                                  <button className="rounded bg-[#25b99b] px-3 py-2 text-[10px] font-semibold text-[#07130f]">Save changes</button>
-                                </form>
-                              </details>}
-                              {isOwner && <a href={`/admin/customer-preview/${customer.id}`} className="mb-2 inline-flex rounded-md border border-[#25b99b]/30 px-2.5 py-2 text-[10px] font-medium text-[#7ce2c9] hover:bg-[#25b99b]/10">Preview customer portal ↗</a>}
-                              {isOwner && <CustomerPortalAccess customerId={customer.id} email={customer.email} />}
-                              {canManage && <form action={deleteBusiness}>
-                                <input type="hidden" name="returnTo" value="Businesses" />
-                                <input type="hidden" name="customerId" value={customer.id} />
-                                <button type="submit" className="text-red-400">Delete</button>
-                              </form>}
+                            <td className="px-3 py-3 font-medium">
+                              <button type="button" onClick={() => setSelectedBusiness(customer)} className="text-left text-slate-100 transition hover:text-[#7ce2c9] hover:underline">
+                                {customer.business}
+                              </button>
+                            </td>
+                            <td className="px-3 py-3 text-slate-400">{customer.name}</td>
+                            <td className="px-3 py-3 text-slate-400">{customer.email || "—"}</td>
+                            <td className="px-3 py-3 text-slate-400">{customer.phone || "—"}</td>
+                            <td className="px-3 py-3">
+                              <span className="text-[10px] text-slate-400">{initialHtmlPages.filter((page) => page.customer_id === customer.id && page.is_current).length} file(s)</span>
+                            </td>
+                            <td className="px-3 py-3"><span className="rounded-full bg-white/[0.06] px-2 py-1 text-[9px] capitalize text-slate-300">{customer.status}</span></td>
+                            <td className="px-3 py-3">
+                              <button type="button" onClick={() => setSelectedBusiness(customer)} className="rounded-md border border-white/10 px-2.5 py-1.5 text-[10px] text-slate-300 hover:border-[#25b99b]/40 hover:text-[#7ce2c9]">Open</button>
                             </td>
                           </tr>
                         ))}
@@ -416,6 +426,69 @@ export default function DashboardClient({
           )}
         </main>
       </div>
+
+      {/* BUSINESS DETAILS MODAL */}
+      {selectedBusiness && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedBusiness(null); }}>
+          <section role="dialog" aria-modal="true" aria-label={selectedBusiness.business} className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-[#171f29] shadow-2xl">
+            <header className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.08] bg-[#171f29]/95 px-5 py-4 backdrop-blur">
+              <div className="min-w-0">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#25b99b]">Business profile</p>
+                <h2 className="mt-1 truncate text-lg font-semibold text-white">{selectedBusiness.business}</h2>
+                <p className="mt-1 text-[10px] text-slate-500">Business details, website files, and account access</p>
+              </div>
+              <button type="button" onClick={() => setSelectedBusiness(null)} aria-label="Close business details" className="ml-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-lg text-slate-400 hover:bg-white/5 hover:text-white">×</button>
+            </header>
+            <div className="space-y-5 p-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border border-white/[0.07] bg-[#111821] p-3"><p className="text-[9px] uppercase tracking-wider text-slate-500">Primary contact</p><p className="mt-1 text-xs text-slate-200">{selectedBusiness.name || "—"}</p></div>
+                <div className="rounded-lg border border-white/[0.07] bg-[#111821] p-3"><p className="text-[9px] uppercase tracking-wider text-slate-500">Email</p><p className="mt-1 break-all text-xs text-slate-200">{selectedBusiness.email || "—"}</p></div>
+                <div className="rounded-lg border border-white/[0.07] bg-[#111821] p-3"><p className="text-[9px] uppercase tracking-wider text-slate-500">Phone</p><p className="mt-1 text-xs text-slate-200">{selectedBusiness.phone || "—"}</p></div>
+                <div className="rounded-lg border border-white/[0.07] bg-[#111821] p-3"><p className="text-[9px] uppercase tracking-wider text-slate-500">Status</p><p className="mt-1 text-xs capitalize text-slate-200">{selectedBusiness.status}</p></div>
+              </div>
+
+              <section className="rounded-xl border border-white/[0.07] bg-[#111821] p-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div><h3 className="text-xs font-semibold text-white">HTML website files</h3><p className="mt-1 text-[10px] text-slate-500">Preview, download, or share the saved website pages.</p></div>
+                  <span className="rounded-full bg-white/[0.06] px-2 py-1 text-[9px] text-slate-400">{initialHtmlPages.filter((page) => page.customer_id === selectedBusiness.id && page.is_current).length} files</span>
+                </div>
+                <BusinessWebsiteManager customerId={selectedBusiness.id} pages={initialHtmlPages.filter((page) => page.customer_id === selectedBusiness.id)} canManage={canManage} />
+              </section>
+
+              {canManage && <section className="rounded-xl border border-white/[0.07] bg-[#111821] p-4">
+                <h3 className="mb-3 text-xs font-semibold text-white">Edit business</h3>
+                <form action={updateCustomer} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input type="hidden" name="returnTo" value="Businesses" />
+                  <input type="hidden" name="customerId" value={selectedBusiness.id} />
+                  <input name="businessName" required defaultValue={selectedBusiness.business} aria-label="Business name" placeholder="Business name" className="rounded-lg border border-white/10 bg-[#0d141d] px-3 py-2.5 text-xs" />
+                  <input name="contactName" required defaultValue={selectedBusiness.name} aria-label="Contact name" placeholder="Primary contact" className="rounded-lg border border-white/10 bg-[#0d141d] px-3 py-2.5 text-xs" />
+                  <input name="email" type="email" defaultValue={selectedBusiness.email} aria-label="Email" placeholder="Email" className="rounded-lg border border-white/10 bg-[#0d141d] px-3 py-2.5 text-xs" />
+                  <input name="phone" defaultValue={selectedBusiness.phone} aria-label="Phone" placeholder="Phone" className="rounded-lg border border-white/10 bg-[#0d141d] px-3 py-2.5 text-xs" />
+                  <select name="status" defaultValue={selectedBusiness.status} className="rounded-lg border border-white/10 bg-[#0d141d] px-3 py-2.5 text-xs"><option value="active">Active</option><option value="inactive">Inactive</option><option value="prospect">Prospect</option></select>
+                  <textarea name="notes" defaultValue={selectedBusiness.notes} rows={2} maxLength={4000} placeholder="Internal notes" className="rounded-lg border border-white/10 bg-[#0d141d] px-3 py-2.5 text-xs sm:col-span-2" />
+                  <div className="sm:col-span-2"><button className="rounded-lg bg-[#25b99b] px-4 py-2.5 text-[10px] font-semibold text-[#07130f] hover:bg-[#39d0af]">Save changes</button></div>
+                </form>
+              </section>}
+
+              <section className="rounded-xl border border-white/[0.07] bg-[#111821] p-4">
+                <h3 className="mb-2 text-xs font-semibold text-white">Customer portal</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  {isOwner && <a href={`/admin/customer-preview/${selectedBusiness.id}`} className="rounded-lg border border-[#25b99b]/30 px-3 py-2 text-[10px] font-medium text-[#7ce2c9] hover:bg-[#25b99b]/10">Preview customer portal ↗</a>}
+                  {isOwner && <CustomerPortalAccess customerId={selectedBusiness.id} email={selectedBusiness.email} />}
+                </div>
+              </section>
+
+              {canManage && <div className="flex justify-end border-t border-white/[0.07] pt-4">
+                <form action={deleteBusiness} onSubmit={(event) => { if (!window.confirm(`Permanently delete ${selectedBusiness.business}? This cannot be undone.`)) event.preventDefault(); }}>
+                  <input type="hidden" name="returnTo" value="Businesses" />
+                  <input type="hidden" name="customerId" value={selectedBusiness.id} />
+                  <button type="submit" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[10px] font-semibold text-red-300 hover:bg-red-500/20">Delete business</button>
+                </form>
+              </div>}
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* ADD BUSINESS MODAL */}
       {showForm && canManage && (
